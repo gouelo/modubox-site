@@ -119,9 +119,10 @@ describe("handleLead with Gambot", () => {
 describe("the call widget file", () => {
   const src = readFileSync(new URL("../public/gambot-call.js", import.meta.url), "utf8");
 
-  it("has the config fixed: the API quoted, the number with its leading 0", () => {
-    expect(src).toContain('"api":"https://gambot.azurewebsites.net"');
+  it("has the config fixed: the host, the number with its leading 0, no launcher", () => {
+    expect(src).toContain('"h":["gambot","azurewebsites","net"]');
     expect(src).toContain('"tel":"0747066620","display":"074-7066620"');
+    expect(src).toContain('"launcher":false');
     expect(src).not.toMatch(/"tel":"747066620"/);
   });
 });

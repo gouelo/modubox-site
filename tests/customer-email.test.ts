@@ -90,7 +90,7 @@ describe("the customer's confirmation email", () => {
     for (const a of full.items[0].addons) expect(m.text).toContain(a.label);
     expect(m.text).toContain("https://www.modubox.test/");
     expect(m.html).toContain("tel:+972747066620");
-    expect(m.html).toContain("https://wa.me/972747066620");
+    expect(m.html).toContain("https://wa.me/972529555057");
   });
 
   it("escapes what the customer typed", async () => {
