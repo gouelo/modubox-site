@@ -9,6 +9,7 @@ import { asset } from "@/lib/paths";
 import { GOOGLE_SITE_VERIFICATION, gtmHosts, gtmId, visitHosts } from "@/lib/analytics";
 import { GoogleTagManager } from "./Analytics";
 import { GambotCall } from "./GambotCall";
+import { GambotWa } from "./GambotWa";
 import { ConfiguratorPanel } from "./ConfiguratorPanel";
 import { FloatingConfiguratorCta } from "./FloatingConfiguratorCta";
 import { Footer } from "./Footer";
@@ -74,6 +75,7 @@ export function SiteShell({ locale, children }: { locale: Locale; children: Reac
         </LocaleProvider>
         {gtm && <GoogleTagManager id={gtm} hosts={gtmHosts(process.env, site.url)} />}
         {gtm && <GambotCall hosts={gtmHosts(process.env, site.url)} />}
+        {gtm && <GambotWa hosts={gtmHosts(process.env, site.url)} />}
       </body>
     </html>
   );
