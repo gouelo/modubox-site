@@ -126,3 +126,13 @@ describe("the call widget file", () => {
     expect(src).not.toMatch(/"tel":"747066620"/);
   });
 });
+
+describe("the WhatsApp click file", () => {
+  const src = readFileSync(new URL("../public/gambot-wa.js", import.meta.url), "utf8");
+
+  it("has the config fixed: the host, the site's WhatsApp number, the label", () => {
+    expect(src).toContain('"h":["gambot","azurewebsites","net"]');
+    expect(src).toContain('"tel":"972529555057"');
+    expect(src).toContain('"label":"מספר פנייה:"');
+  });
+});
