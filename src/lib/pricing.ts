@@ -1,5 +1,7 @@
 import { dict, type Locale } from "@/i18n";
 import { addonsFor, getProduct } from "./catalog";
+import { formatILS } from "./format";
+import { creditCovers, creditFor, creditName } from "./promo-credit";
 import { giftFor, giftName, type Gift } from "./promo-gifts";
 import { PROFILE_ADDON } from "./profile-color";
 import type { Addon, CartItem, DesignExtra, FulfillmentId, Product, Selections } from "./types";
@@ -13,6 +15,20 @@ export interface PriceLine {
   total: number | null;
   /** the promotion's gift (₪0) */
   gift?: true;
+  /** the add-ons credit's discount (a negative total) */
+  credit?: true;
+}
+
+/** The add-ons credit on a shed (promo-credit.ts): what it covers and what is left of it. */
+export interface QuoteCredit {
+  /** the credit per shed */
+  amount: number;
+  /** the add-ons it applies to, at list prices */
+  eligible: number;
+  /** taken off: min(amount, eligible) */
+  used: number;
+  /** still to use on this shed */
+  left: number;
 }
 
 /** The gift a product earns in the cart: its ₪0 line, and for a choice gift (the WPC floor) the add-on and the choice made. */
@@ -32,6 +48,8 @@ export interface Quote {
   onRequest: PriceLine[];
   /** the promotion's gift, if this product earns one today */
   gift: QuoteGift | null;
+  /** the add-ons credit, if this product earns it now */
+  credit: QuoteCredit | null;
 }
 
 /** Starting selections: every choice at its default, everything else off. */
@@ -119,14 +137,16 @@ function giftOf(g: Gift, product: Product, selections: Selections, locale: Local
 
 /**
  * The price of a product with the builder's selections, plus any lines the 3D
- * configurator added, and the promotion's gift on `today` (Israel, YYYY-MM-DD).
+ * configurator added, the promotion's gift and the add-ons credit at `today`
+ * (Israel, YYYY-MM-DD or YYYY-MM-DDTHH:MM; default now). `credit: false`
+ * leaves the credit out (the builder's first render, before the browser's clock).
  */
-export function quote(product: Product, selections: Selections, extras: DesignExtra[] = [], today?: string): Quote {
+export function quote(product: Product, selections: Selections, extras: DesignExtra[] = [], today?: string, { credit: withCredit = true }: { credit?: boolean } = {}): Quote {
   const lines: PriceLine[] = [
     { id: "base", label: product.name, qty: 1, unitPrice: product.price, total: product.price },
   ];
   const locale = product.locale ?? "he";
-  const earned = giftFor(product, today);
+  const earned = giftFor(product, today?.slice(0, 10));
   const gift = earned ? giftOf(earned, product, selections, locale) : null;
   for (const a of addonsFor(product)) {
     if (gift?.choiceAddon?.id === a.id) continue; // the gift's own line holds it, at ₪0
@@ -138,12 +158,27 @@ export function quote(product: Product, selections: Selections, extras: DesignEx
     if (x.qty > 0) lines.push({ id: x.id, label: extraLabel(x, product), qty: x.qty, unitPrice: x.unitPrice, total: x.unitPrice === null ? null : x.unitPrice * x.qty });
   }
   if (gift) lines.push(gift.line);
+  const credit = withCredit ? creditOf(product, lines, today) : null;
+  if (credit?.used) lines.push({ id: "credit", label: creditName(locale), qty: 1, unitPrice: -credit.used, total: -credit.used, credit: true });
   return {
     gift,
+    credit,
     lines,
     total: lines.reduce((sum, l) => sum + (l.total ?? 0), 0),
     onRequest: lines.filter((l) => l.total === null),
   };
+}
+
+/** The credit's line as text: "הטבת מבצע דצמבר: −940 ₪". */
+export const creditText = (l: Pick<PriceLine, "label" | "total">, locale: Locale) => `${l.label}: −${formatILS(Math.abs(l.total ?? 0), locale)}`;
+
+/** The credit on a shed's lines: the promotion's add-ons at list price, up to the credit's amount. */
+function creditOf(product: Product, lines: PriceLine[], at?: string): QuoteCredit | null {
+  const amount = creditFor(product, at);
+  if (!amount) return null;
+  const eligible = lines.reduce((sum, l) => sum + (l.id !== "base" && !l.gift && l.total && l.total > 0 && creditCovers(l.id) ? l.total : 0), 0);
+  const used = Math.min(amount, eligible);
+  return { amount, eligible, used, left: amount - used };
 }
 
 /**

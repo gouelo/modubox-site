@@ -217,6 +217,10 @@ export const he = {
     earned: (name: string) => `במבצע: ${name} מתנה עם המחסן הזה`,
   },
 
+  credit: {
+    left: (left: string, amount: string) => `נותרו ${left} מתוך ${amount} הטבה`,
+  },
+
   motion: { pause: "עצירת התנועה", play: "הפעלת התנועה" },
 
   build: {

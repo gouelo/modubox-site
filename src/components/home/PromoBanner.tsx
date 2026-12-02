@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { lp } from "@/i18n";
 import { catalog, promo } from "@/lib/catalog";
+import { creditActive, creditRules } from "@/lib/promo-credit";
 import { giftName, giftRules, giftsActive } from "@/lib/promo-gifts";
 import { useLocale, useT } from "@/i18n/client";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -34,6 +35,8 @@ export function PromoBanner() {
   const t = useT();
   // the end date is checked in the visitor's browser (the page itself is built once)
   const hydrated = useHydrated();
+  // the add-ons credit (data/promo-credit.json) by the browser's clock, to the minute; its own words, whatever the month's banner says
+  if (hydrated && creditActive()) return <CreditPromo />;
   const over = hydrated && ended(promo.endDate);
   const words = locale === "en" ? { ...promo.en, cta: { ...promo.cta, label: promo.en.ctaLabel, whatsappText: promo.en.whatsappText } } : promo;
   if (!promo.enabled || !words.enabled || over) return null;
@@ -147,6 +150,67 @@ function GiftPromo({ words, cta }: { words: { eyebrow: string; title: string; te
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
               {cta}
               <p className="text-xs text-white/70">{g.fine(...dates)}</p>
+            </div>
+          </div>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+/** The add-ons the banner pictures when it has no photo of its own (white thumbnails, as in the builder). */
+const CREDIT_PICTURES = ["shelf-4", "vent-grill", "sliding-window", "extra-door", "electric-panel", "wpc-floor"];
+
+/**
+ * December 2026: ₪1,000 with every Modubox shed for the add-ons and upgrades
+ * the customer picks (data/promo-credit.json). Words and dates come from the
+ * rules, so the banner and the cart always agree. A photo set in
+ * banner.image replaces the add-ons' pictures.
+ */
+function CreditPromo() {
+  const locale = useLocale();
+  const w = creditRules.banner[locale];
+  const image = creditRules.banner.image;
+  const { addonById } = catalog(locale);
+  const pictures = CREDIT_PICTURES.map((id) => addonById.get(id))
+    .filter((a) => !!a)
+    .map((a) => ({ id: a.id, name: a.name, src: a.image ?? a.choices?.find((c) => c.swatch?.includes("/") && c.id === "teak")?.swatch ?? a.choices?.find((c) => c.swatch?.includes("/"))?.swatch }))
+    .filter((x): x is { id: string; name: string; src: string } => !!x.src);
+  return (
+    <section className="container-x mt-8 sm:mt-10" aria-labelledby="promo-title">
+      <Reveal>
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-petrol text-white shadow-lift lg:grid lg:grid-cols-[1.1fr_1fr]">
+          <div className="absolute -end-16 -top-20 -z-10 size-64 rounded-full bg-brand/30 blur-3xl" aria-hidden="true" />
+          <div className="px-5 pt-6 sm:px-8 sm:pt-8 lg:order-2 lg:self-center lg:p-7 lg:ps-0">
+            {image ? (
+              <div className="relative aspect-[16/9] overflow-hidden rounded-3xl shadow-lift ring-1 ring-white/15">
+                <Image src={image} alt="" fill sizes="(min-width:1024px) 45vw, 100vw" className="object-cover" />
+              </div>
+            ) : (
+              <ul className="grid grid-cols-3 gap-2 sm:gap-3">
+                {pictures.map((p) => (
+                  <li key={p.id} className="overflow-hidden rounded-2xl bg-white text-ink shadow-soft">
+                    <span className="relative block aspect-[4/3]">
+                      <Image src={p.src} alt="" fill sizes="(min-width:1024px) 14vw, 30vw" className="object-contain p-1.5" />
+                    </span>
+                    <span className="block px-2 py-1.5 text-center text-[11px] font-bold leading-tight sm:text-xs">{p.name}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="relative px-5 pb-6 pt-5 sm:px-8 sm:pb-8 lg:self-center lg:px-10 lg:py-9">
+            <p className="text-xs font-bold tracking-wide text-white/90 sm:text-sm">
+              <span className="rounded-full bg-brand-dark px-3 py-1 text-white">{w.eyebrow}</span>
+            </p>
+            <h2 id="promo-title" className="mt-3 text-[1.75rem] font-extrabold leading-[1.15] tracking-tight sm:text-4xl lg:text-[2.1rem] xl:text-4xl">{w.title}</h2>
+            <p className="mt-2 text-xl font-extrabold text-glow sm:text-2xl">{w.tagline}</p>
+            <p className="mt-4 text-[15px] leading-6 text-white/85">{w.text}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link href={lp(locale, w.ctaHref)} className="btn shrink-0 whitespace-nowrap bg-white px-6 py-3 text-ink shadow-soft hover:bg-copper-tint">
+                {w.ctaLabel} <Icon name="arrow" className="size-4" />
+              </Link>
+              <p className="text-xs text-white/70">{w.fine}</p>
             </div>
           </div>
         </div>

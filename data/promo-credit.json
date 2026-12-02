@@ -1,0 +1,32 @@
+{
+  "_readme": "הטבת התוספות (מבצע דצמבר 2026): לכל מחסן בסל קרדיט של amount ₪ על התוספות שב-addons בלבד (המחירים נשארים מחירי המחירון, וההטבה יורדת בשורה אחת). enabled: true = פעיל. start / end: מתי ההטבה פעילה, לפי שעון ישראל, YYYY-MM-DDTHH:MM (כולל שתי הקצוות); מחוץ להם אין הטבה ואין באנר, בלי פריסה מחדש. categories: על אילו מוצרים (modubox = מחסני מודובוקס). addons: מזהי התוספות מ-data/addons.json שההטבה חלה עליהן (glass-wall = ויטרינה וגם ויטרינה עם תריס; wpc-floor = רצפת הפרקט לפי השטח). label / en: שם שורת ההטבה בעברית ובאנגלית. banner: נוסח הבאנר בדף הבית בזמן ההטבה (he בעברית, en באנגלית; image: נתיב תמונה בתוך public/images, ריק = בלי תמונה). ראו README.md.",
+  "enabled": true,
+  "start": "2026-12-06T06:00",
+  "end": "2026-12-31T23:59",
+  "amount": 1000,
+  "categories": ["modubox"],
+  "addons": ["shelf-4", "shelf-5", "vent-grill", "sliding-window", "extra-door", "double-door", "glass-wall", "electric-panel", "wpc-floor"],
+  "label": "הטבת מבצע דצמבר",
+  "en": "December offer credit",
+  "banner": {
+    "image": "",
+    "he": {
+      "eyebrow": "מבצע דצמבר",
+      "title": "1,000 ₪ מתנה על תוספות ושדרוגים למחסן!",
+      "tagline": "אתם בוחרים, אנחנו נותנים.",
+      "text": "בכל מחסן מודובוקס 1,000 ₪ לתוספות ולשדרוגים לבחירתכם: כוננית, גריל אוורור, חלון הזזה, דלת, ויטרינה, פאנל חשמל או רצפת פרקט. מעל 1,000 ₪ משלמים רק את ההפרש.",
+      "fine": "*בתוקף מ־6.12 עד 31.12.2026 במחסני מודובוקס. הטבה אחת של 1,000 ₪ לכל מחסן, לא לכל תוספת.",
+      "ctaLabel": "לבחירת מחסן",
+      "ctaHref": "/shop/"
+    },
+    "en": {
+      "eyebrow": "December offer",
+      "title": "₪1,000 on us for add-ons and upgrades to your shed!",
+      "tagline": "You choose, we give.",
+      "text": "Every Modubox shed comes with ₪1,000 for the add-ons and upgrades you pick: shelving, a vent grill, a sliding window, a door, a glass wall, an electric panel or a parquet floor. Above ₪1,000 you pay only the difference.",
+      "fine": "*Valid 6.12–31.12.2026 on Modubox sheds. One ₪1,000 credit per shed, not per add-on.",
+      "ctaLabel": "Choose your shed",
+      "ctaHref": "/shop/"
+    }
+  }
+}

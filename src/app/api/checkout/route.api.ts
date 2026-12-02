@@ -1,4 +1,5 @@
 import { newOrderId, priceCheckout, type PricedOrder } from "@/lib/checkout";
+import { creditText } from "@/lib/pricing";
 import { persistNewOrder } from "@/lib/order-events";
 import { activeCoupons } from "@/lib/coupon-store";
 import { buildCreateSession, createSession, signReceipt, zcreditConfig } from "@/lib/zcredit";
@@ -67,7 +68,7 @@ function orderLog(orderId: string, sessionId: string, order: PricedOrder) {
       product: l.product.slug,
       qty: l.item.qty,
       itemsTotal: l.itemsTotal,
-      addons: l.quote.lines.slice(1).map((x) => `${x.label}${x.qty > 1 ? ` ×${x.qty}` : ""}`),
+      addons: l.quote.lines.slice(1).map((x) => (x.credit ? creditText(x, order.locale) : `${x.label}${x.qty > 1 ? ` ×${x.qty}` : ""}`)),
       fulfillment: l.fulfillment.label,
       fulfillmentTotal: l.fulfillmentTotal,
       design: l.item.design?.link,

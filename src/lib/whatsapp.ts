@@ -1,7 +1,7 @@
 import { dict, type Locale } from "@/i18n";
 import { site } from "./catalog";
 import { formatILS } from "./format";
-import { fulfillmentOptions, type CartLine, type CartSummary, type Quote } from "./pricing";
+import { creditText, fulfillmentOptions, type CartLine, type CartSummary, type Quote } from "./pricing";
 import { offersProfile, PROFILE_ADDON, profileColorOf, profileLine } from "./profile-color";
 import type { CartDesign, Product, Selections } from "./types";
 
@@ -9,17 +9,17 @@ export function waLink(text: string): string {
   return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`;
 }
 
-/** The add-on lines of a quote, then its gift on a line of its own (🎁, with no "free" price after it). The profile colour has its own line (profileLine). */
+/** The add-on lines of a quote, then its gift on a line of its own (🎁, with no "free" price after it) and the add-ons credit ("🎁 הטבת מבצע דצמבר: −940 ₪"). The profile colour has its own line (profileLine). */
 function quoteLines(q: Quote, locale: Locale): string[] {
   const d = dict(locale);
   const t = d.common;
   const lines = q.lines.slice(1).filter((l) => l.id !== PROFILE_ADDON);
-  const extras = lines.filter((l) => !l.gift).map((l) => {
+  const extras = lines.filter((l) => !l.gift && !l.credit).map((l) => {
     const qty = l.qty > 1 ? ` ×${l.qty}` : "";
     const price = l.total === null ? t.priceOnRequest : l.total === 0 ? t.noExtra : formatILS(l.total, locale);
     return `• ${l.label}${qty} – ${price}`;
   });
-  return [...extras, ...lines.filter((l) => l.gift).map((l) => d.whatsapp.gift(l.label))];
+  return [...extras, ...lines.filter((l) => l.gift).map((l) => d.whatsapp.gift(l.label)), ...lines.filter((l) => l.credit).map((l) => d.whatsapp.gift(creditText(l, locale)))];
 }
 
 /** The configuration from the add-ons builder, for "send it to us on WhatsApp" (in the product's language). */
@@ -30,7 +30,7 @@ export function configMessage(product: Product, q: Quote, selections: Selections
   const out = [t.order(product.name), "", t.base(formatILS(product.price, locale))];
   if (offersProfile(product)) out.push(profileLine(profileColorOf(product, selections), locale));
   const extras = quoteLines(q, locale);
-  const hasExtras = q.lines.slice(1).some((l) => !l.gift && l.id !== PROFILE_ADDON);
+  const hasExtras = q.lines.slice(1).some((l) => !l.gift && !l.credit && l.id !== PROFILE_ADDON);
   out.push(...(hasExtras ? ["", t.chosen, ...extras] : ["", t.none, ...extras]));
   // delivery & installation: the size's own price (as on the product page), never "by area"
   const f = fulfillmentOptions(product)[0];

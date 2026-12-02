@@ -9,7 +9,7 @@ import { lp } from "@/i18n";
 import { useLocale, useT } from "@/i18n/client";
 import { useCart } from "@/lib/cart-store";
 import { catalog, productPath } from "@/lib/catalog";
-import { formatILS } from "@/lib/format";
+import { formatCredit, formatILS } from "@/lib/format";
 import { fulfillmentOptions, summarizeCart, type CartSummary } from "@/lib/pricing";
 import { useCoupon, type CouponCheck } from "@/lib/use-coupon";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -131,7 +131,12 @@ export function CartView() {
                       <span className="font-bold">{t.common.basePrice}</span>
                       <span className="shrink-0 font-semibold tabular-nums">{ils(l.product.price)}</span>
                     </li>
-                    {extras.map((x) => (
+                    {extras.map((x) => x.credit ? (
+                      <li key={x.id} className="flex justify-between gap-3 font-bold text-copper-deep">
+                        <span className="flex items-start gap-1.5"><Icon name="gift" className="mt-0.5 size-4 shrink-0" />{x.label}</span>
+                        <span className="shrink-0 tabular-nums">{formatCredit(x.total ?? 0, locale)}</span>
+                      </li>
+                    ) : (
                       <li key={x.id} className="flex justify-between gap-3">
                         <span>
                           {x.label}

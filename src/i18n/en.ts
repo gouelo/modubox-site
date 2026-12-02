@@ -208,6 +208,10 @@ export const en: Dict = {
     earned: (name: string) => `On offer: a free ${name} with this shed`,
   },
 
+  credit: {
+    left: (left: string, amount: string) => `${left} of your ${amount} credit left`,
+  },
+
   motion: { pause: "Pause motion", play: "Play motion" },
 
   build: {

@@ -2,6 +2,7 @@
 // in Hebrew and in English, on phone and desktop widths, against the built site.
 //
 //   npm run build && npm run a11y
+//   A11Y_NOW=2026-12-10T12:00:00+02:00 npm run a11y   (as on that date, for the promotions)
 //
 // Needs a Chromium: CHROMIUM=/path/to/chrome, or Playwright's own browser
 // (npx playwright install chromium). Exits 1 if axe finds a violation.
@@ -51,6 +52,22 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
 let failures = 0;
 for (const width of WIDTHS) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+  // A11Y_NOW="2026-12-06T07:00:00+02:00": the browser's clock at that moment, to check a promotion that runs by the date
+  // (only Date moves: timers and animations run as they would)
+  if (process.env.A11Y_NOW) {
+    await context.addInitScript((at) => {
+      const RealDate = Date;
+      const shift = at - RealDate.now();
+      globalThis.Date = class extends RealDate {
+        constructor(...args) {
+          super(...(args.length ? args : [RealDate.now() + shift]));
+        }
+        static now() {
+          return RealDate.now() + shift;
+        }
+      };
+    }, Date.parse(process.env.A11Y_NOW));
+  }
   const page = await context.newPage();
   for (const locale of ["he", "en"]) {
     for (const p of PAGES) {

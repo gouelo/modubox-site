@@ -11,7 +11,7 @@ import { CURRENCY, ecommerce, gaItems, savePending, track } from "@/lib/analytic
 import { useCart } from "@/lib/cart-store";
 import { checkoutRequest, MAX_INSTALLMENTS } from "@/lib/checkout";
 import { validPhone } from "@/lib/phone";
-import { formatILS } from "@/lib/format";
+import { formatCredit, formatILS } from "@/lib/format";
 import { summarizeCart } from "@/lib/pricing";
 import { asset } from "@/lib/paths";
 import { sendLead } from "@/lib/attribution";
@@ -248,7 +248,7 @@ export function CheckoutFlow() {
                   {cart.lines.map((l) => (
                     <div key={l.item.id} className="p-4">
                       <div className="flex justify-between gap-3 font-bold"><span>{l.product.name}{l.item.qty > 1 ? ` ×${l.item.qty}` : ""}</span><span>{ils(l.itemsTotal)}</span></div>
-                      {l.quote.lines.slice(1).filter((x) => !x.gift).map((x) => <p key={x.id} className="text-sm text-ink-soft">+ {x.label}{x.qty > 1 ? ` ×${x.qty}` : ""}</p>)}
+                      {l.quote.lines.slice(1).filter((x) => !x.gift).map((x) => x.credit ? <p key={x.id} className="text-sm font-bold text-copper-deep"><span aria-hidden="true">🎁 </span>{x.label}: {formatCredit(x.total ?? 0, locale)}</p> : <p key={x.id} className="text-sm text-ink-soft">+ {x.label}{x.qty > 1 ? ` ×${x.qty}` : ""}</p>)}
                       {l.quote.gift && <GiftPicker gift={l.quote.gift} product={l.product.name} id={`co-${l.item.id}`} onPick={(addon, choice) => update(l.item.id, { selections: { ...l.item.selections, [addon]: choice } })} />}
                       {l.item.design && <p className="text-sm text-ink-soft">{k.designed}{l.item.design.exact ? "" : k.designedTodo}</p>}
                       <p className="mt-1 text-sm text-ink-soft"><span aria-hidden="true">🚚 </span>{l.fulfillment.label}: {l.fulfillment.price === null ? t.common.onRequest : l.fulfillment.price === 0 ? t.common.noCost : ils(l.fulfillment.price * l.item.qty)}</p>
