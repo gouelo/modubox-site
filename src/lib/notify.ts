@@ -1,9 +1,10 @@
 import { site } from "./catalog";
 import { he } from "@/i18n/he";
-import type { LeadAttribution } from "@/db/schema";
+import type { ItemAddon, LeadAttribution } from "@/db/schema";
 import { formatILS } from "./format";
 import { paymentMethodLabel, type FullOrder } from "./orders";
 import { formatDateTime } from "./admin/time";
+import { creditText } from "./pricing";
 import { itemProfile } from "./profile-color";
 import { waNumber } from "./phone";
 
@@ -62,6 +63,10 @@ export function customerEmailConfig(
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+/** An add-on of an order item in an email: the gift and the add-ons credit with 🎁 ("🎁 הטבת מבצע דצמבר: −940 ₪"). */
+const addonText = (a: ItemAddon) =>
+  a.credit ? `🎁 ${creditText(a, "he")}` : `${a.gift ? "🎁 " : ""}${a.label}${a.qty > 1 ? ` ×${a.qty}` : ""}${a.total === null ? " (מחיר בתיאום)" : ""}`;
+
 /** The email itself: subject, HTML (Hebrew, right to left) and plain text. */
 export function orderEmail({ order: o, items }: FullOrder, adminUrl: string) {
   const ils = (n: number) => formatILS(n, "he");
@@ -83,7 +88,7 @@ export function orderEmail({ order: o, items }: FullOrder, adminUrl: string) {
     title: `${i.productName}${i.qty > 1 ? ` ×${i.qty}` : ""} – ${ils(i.itemsTotal)}`,
     details: [
       ...(p.show ? [p.line] : []),
-      ...p.addons.map((a) => `${a.gift ? "🎁 " : ""}${a.label}${a.qty > 1 ? ` ×${a.qty}` : ""}${a.total === null ? " (מחיר בתיאום)" : ""}`),
+      ...p.addons.map(addonText),
       ...(i.fulfillment === "none" ? [] : [`${i.fulfillmentLabel}${i.fulfillmentPrice ? `: ${ils(i.fulfillmentTotal)}${i.payToInstaller ? " (למתקין)" : ""}` : ""}`]),
       ...(i.designLink ? [`עיצוב בקונפיגורטור: ${i.designLink}`] : []),
     ],
@@ -143,7 +148,7 @@ export function customerOrderEmail({ order: o, items }: FullOrder, origin: strin
     price: ils(i.itemsTotal),
     details: [
       ...(p.show ? [p.line] : []),
-      ...p.addons.map((a) => `${a.gift ? "🎁 " : ""}${a.label}${a.qty > 1 ? ` ×${a.qty}` : ""}${a.total === null ? " (מחיר בתיאום)" : ""}`),
+      ...p.addons.map(addonText),
       ...(i.designLink ? ["עוצב בקונפיגורטור התלת־ממדי"] : []),
     ],
     // a line typed in by hand on a manual order has no delivery of its own

@@ -10,3 +10,9 @@ export function formatILS(n: number, locale: Locale = "he"): string {
 export function formatCm(n: number, locale: Locale = "he"): string {
   return locale === "he" ? `${num.he.format(n)} ס"מ` : `${num.en.format(n)} cm`;
 }
+
+/** A discount on screen, "−1,000 ₪": the minus kept next to the number in right-to-left text. */
+export function formatCredit(n: number, locale: Locale = "he"): string {
+  const v = Math.abs(n);
+  return locale === "he" ? `⁦−${num.he.format(v)}⁩ ₪` : `−₪${num.en.format(v)}`;
+}

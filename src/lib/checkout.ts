@@ -1,10 +1,11 @@
 import type { Locale } from "@/i18n/config";
 import { addonsFor, getProduct, plain, site } from "./catalog";
-import { applyCoupon, israelToday, type AppliedCoupon, type CouponError, type CouponMap } from "./coupons";
+import { applyCoupon, type AppliedCoupon, type CouponError, type CouponMap } from "./coupons";
 import { CONFIGURATOR_ORIGIN, designToCartItem, parseDesign } from "./configurator";
-import { fulfillmentOptions, hasVariantQty, summarizeCart, variantKey, type CartSummary } from "./pricing";
+import { creditText, fulfillmentOptions, hasVariantQty, summarizeCart, variantKey, type CartSummary } from "./pricing";
 import { normalizePhone, validPhone } from "./phone";
 import { PROFILE_ADDON, profileColorOf, profileLine } from "./profile-color";
+import { israelNow } from "./promo-credit";
 import type { CartItem, DesignExtra, FulfillmentId, Product, Selections } from "./types";
 import type { Customer } from "./whatsapp";
 
@@ -100,7 +101,7 @@ export interface PricedOrder {
 export interface PriceOptions {
   /** the valid coupons (MODUBOX_COUPONS); none: every code is invalid */
   coupons?: CouponMap;
-  /** YYYY-MM-DD in Israel, for coupon expiry */
+  /** now in Israel, YYYY-MM-DDTHH:MM (or a day, YYYY-MM-DD), for the add-ons credit and coupon expiry */
   today?: string;
 }
 
@@ -185,7 +186,7 @@ export function priceCheckout(body: unknown, options: PriceOptions = {}): Priced
 }
 
 /** The cart and coupon of a request, priced on the server (the checkout, and the coupon preview). */
-export function priceCart(body: unknown, { coupons = new Map(), today = israelToday() }: PriceOptions = {}): PricedCart {
+export function priceCart(body: unknown, { coupons = new Map(), today = israelNow() }: PriceOptions = {}): PricedCart {
   if (!isObj(body) || !Array.isArray(body.items)) return { ok: false, error: "invalid_request" };
   const locale: Locale = body.locale === "en" ? "en" : "he";
   if (body.items.length === 0) return { ok: false, error: "empty_cart" };
@@ -219,7 +220,7 @@ export function priceCart(body: unknown, { coupons = new Map(), today = israelTo
   let coupon: AppliedCoupon | null = null;
   const code = str(body.coupon, 40);
   if (code) {
-    const r = applyCoupon(code, coupons, cart, today);
+    const r = applyCoupon(code, coupons, cart, today.slice(0, 10));
     if (!r.ok) return { ok: false, error: "invalid_coupon", coupon: { error: r.error, ...(r.min ? { min: r.min } : {}) } };
     coupon = r.coupon;
   }
@@ -248,12 +249,12 @@ export function paymentItems(order: PricedOrder, imageUrl?: (product: Product) =
   const out: PaymentItem[] = [];
   for (const l of order.cart.lines) {
     const name = plain(l.product.name);
-    // the profile colour and the promotion's gift first, so the factory sees them even if the description is cut short
+    // the profile colour, the promotion's gift and the add-ons credit first, so the factory sees them even if the description is cut short
     const rest = l.quote.lines.slice(1).filter((x) => x.id !== PROFILE_ADDON);
     const color = profileColorOf(l.product, l.item.selections);
     const extras = [
       ...(color ? [profileLine(color, order.locale)] : []),
-      ...[...rest.filter((x) => x.gift), ...rest.filter((x) => !x.gift)].map((x) => plain(x.label) + (x.qty > 1 ? ` ×${x.qty}` : "")),
+      ...[...rest.filter((x) => x.gift || x.credit), ...rest.filter((x) => !x.gift && !x.credit)].map((x) => (x.credit ? creditText(x, order.locale) : plain(x.label) + (x.qty > 1 ? ` ×${x.qty}` : ""))),
     ];
     const image = imageUrl?.(l.product);
     out.push({

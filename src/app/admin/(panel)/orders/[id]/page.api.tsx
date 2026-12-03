@@ -21,6 +21,7 @@ import { followUpLink } from "@/lib/admin/follow-up";
 import { requestOrigin } from "@/lib/admin/origin";
 import { itemProfile, profileColorName } from "@/lib/profile-color";
 import { CUSTOM_SLUG } from "@/lib/checkout";
+import { formatCredit } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -196,7 +197,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     </li>
                   ) : null}
                   <li>{i.productSlug === CUSTOM_SLUG ? `פריט ידני · ${ils(i.basePrice)} ליח׳` : `מחיר בסיס: ${ils(i.basePrice)}`}</li>
-                  {p.addons.map((a, n) => (
+                  {p.addons.map((a, n) => a.credit ? (
+                    <li key={n} className="font-bold text-brand-dark">🎁 {a.label}: {formatCredit(a.total ?? 0)}</li>
+                  ) : (
                     <li key={n} className={a.gift ? "font-bold text-brand-dark" : undefined}>
                       {a.gift ? "🎁 " : "+ "}
                       {a.label}

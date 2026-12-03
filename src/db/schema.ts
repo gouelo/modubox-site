@@ -102,6 +102,8 @@ export interface ItemAddon {
   total: number | null;
   /** the promotion's gift (₪0), e.g. "מתנה: רצפת פרקט WPC – אלון עתיק (6 מ"ר)" */
   gift?: boolean;
+  /** the add-ons credit's discount (total < 0), e.g. "הטבת מבצע דצמבר" −940 */
+  credit?: boolean;
 }
 
 export const orderItems = pgTable(

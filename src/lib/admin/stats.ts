@@ -89,7 +89,7 @@ export async function stats(db: Db, range: Range, now = new Date()): Promise<Sta
       .from(orderItems)
       .innerJoin(orders, eq(orders.id, orderItems.orderId))
       .innerJoin(sql`jsonb_array_elements(${orderItems.addons}) a`, sql`true`)
-      .where(and(sold, sql`coalesce((a->>'gift')::boolean, false) = false`))
+      .where(and(sold, sql`coalesce((a->>'gift')::boolean, false) = false`, sql`coalesce((a->>'credit')::boolean, false) = false`))
       .groupBy(sql`a->>'label'`)
       .orderBy(desc(sql`sum(coalesce((a->>'qty')::int, 1) * ${orderItems.qty})`))
       .limit(5),
