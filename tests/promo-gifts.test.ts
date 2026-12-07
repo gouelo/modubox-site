@@ -54,9 +54,9 @@ describe("which shed gets which gift", () => {
 describe("gifts in the price", () => {
   it("adds the shelving unit as a ₪0 line and keeps paid shelves charged", () => {
     const p = getProduct("modubox-2x2")!;
-    const q = quote(p, { "shelf-5": 2 }, [], DAY);
+    const q = quote(p, { "shelf-4": 2 }, [], DAY);
     expect(q.gift?.line).toMatchObject({ label: "מתנה: כוננית אוורסט 5 מדפים", total: 0, gift: true });
-    expect(q.total).toBe(p.price + 600);
+    expect(q.total).toBe(p.price + 500);
   });
 
   it("asks for the parquet colour, then names it, at ₪0", () => {

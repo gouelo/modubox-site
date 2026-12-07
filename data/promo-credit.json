@@ -5,7 +5,7 @@
   "end": "2026-12-31T23:59",
   "amount": 1000,
   "categories": ["modubox"],
-  "addons": ["shelf-4", "shelf-5", "vent-grill", "sliding-window", "extra-door", "double-door", "glass-wall", "electric-panel", "wpc-floor"],
+  "addons": ["shelf-4", "vent-grill", "sliding-window", "extra-door", "double-door", "glass-wall", "electric-panel", "wpc-floor"],
   "label": "הטבת מבצע דצמבר",
   "en": "December offer credit",
   "banner": {
