@@ -62,7 +62,7 @@ describe("WPC parquet floor", () => {
 
   it("costs 120 ₪ per m² of the shed's floor, in each of its 3 colours", () => {
     const floor = (slug: string) => addonsFor(getProduct(slug)!).find((a) => a.id === "wpc-floor")!;
-    expect(floor("modubox-3x2").choices!.map((c) => [c.id, c.price])).toEqual([["none", 0], ["grey", 720], ["teak", 720], ["light", 720]]);
+    expect(floor("modubox-3x2").choices!.map((c) => [c.id, c.price])).toEqual([["none", 0], ["grey", 720], ["teak", 720]]);
     expect(floor("modubox-5x3").choices![1].price).toBe(1800);
     expect(floor("modubox-1x0-8").choices![1].price).toBe(96);
   });

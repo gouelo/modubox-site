@@ -131,7 +131,7 @@ export function sellableModels(): { model: string; product: Product }[] {
 }
 
 /** The configurator's parquet → our WPC floor colours. */
-const FLOOR_CHOICE: Record<string, string> = { parquetGrey: "grey", parquetWhite: "light", parquetGolden: "teak" };
+const FLOOR_CHOICE: Record<string, string> = { parquetGrey: "grey", parquetGolden: "teak" };
 
 export interface ConfiguratorCartItem {
   product: Product;

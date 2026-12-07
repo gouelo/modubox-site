@@ -107,8 +107,7 @@
       "choices": [
         { "id": "none", "label": "ללא", "price": 0 },
         { "id": "grey", "label": "אלון עתיק", "price": 0, "swatch": "floor/wpc-grey.webp" },
-        { "id": "teak", "label": "חום טיק", "price": 0, "swatch": "floor/wpc-teak.webp" },
-        { "id": "light", "label": "אלון מולבן", "price": 0, "swatch": "floor/wpc-light.webp" }
+        { "id": "teak", "label": "חום טיק", "price": 0, "swatch": "floor/wpc-teak.webp" }
       ],
       "default": "none",
       "description": "שילוב של עץ ופולימר: מראה טבעי של עץ עם עמידות גבוהה. עובי 37 מ\"מ, כולל שכבת בידוד וספיגת רעשים. עמידה במים – שוטפים במים וסבון.",
