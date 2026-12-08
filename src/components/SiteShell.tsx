@@ -19,6 +19,7 @@ import { LeadAttribution } from "./LeadAttribution";
 import { VisitBeacon } from "./VisitBeacon";
 import { CallFab } from "./CallFab";
 import { CookieConsent } from "./CookieConsent";
+import { ElevenLabsAgent } from "./ElevenLabsAgent";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"], variable: "--font-heebo", display: "swap" });
 
@@ -63,6 +64,8 @@ export function SiteShell({ locale, children }: { locale: Locale; children: Reac
           <Footer locale={locale} />
           <WhatsAppFab />
           <CallFab />
+          {/* Yoel's ElevenLabs agent: chat by text or voice (site.json → elevenlabsAgentId) */}
+          <ElevenLabsAgent />
           {/* experiment: a floating shed inviting people to the 3D configurator (site.json → floatingConfiguratorCta) */}
           <FloatingConfiguratorCta />
           {/* the 3D configurator: opens links to it in a side panel, with "add to cart" */}

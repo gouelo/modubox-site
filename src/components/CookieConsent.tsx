@@ -74,7 +74,7 @@ export function CookieConsent() {
   return (
     <>
       {saved === null && !settings && (
-        <section aria-label={t.label} className="fixed inset-x-2 bottom-2 z-[70] mx-auto max-w-xl rounded-2xl bg-white p-4 text-ink shadow-lift ring-1 ring-line sm:inset-x-auto sm:start-5 sm:bottom-5 sm:max-w-md">
+        <section data-cookie-banner aria-label={t.label} className="fixed inset-x-2 bottom-2 z-[70] mx-auto max-w-xl rounded-2xl bg-white p-4 text-ink shadow-lift ring-1 ring-line sm:inset-x-auto sm:start-5 sm:bottom-5 sm:max-w-md">
           <p className="text-sm leading-6">
             {t.text} {privacy}
           </p>
