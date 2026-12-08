@@ -14,6 +14,7 @@ declare module "react" {
         placement?: string;
         "start-collapsed"?: string;
         "mobile-fullscreen"?: string;
+        dismissible?: string;
       };
     }
   }
@@ -36,8 +37,8 @@ const wasDismissed = () => {
  * cookie banner while that is open. Its look, language and allowed domains are set in ElevenLabs.
  * On phones (under 768px, the widget's own line) it starts as a small round button, and an open
  * conversation is a panel above it, not the full screen, so the site and the button that closes
- * it stay in view; its own ✕ shrinks the open bubble back. A label by it says it is a digital agent;
- * the label's ✕ hides the agent for the session.
+ * it stay in view. On every screen size its own ✕ shrinks the open bubble back to the small round
+ * button. A label by it says it is a digital agent; the label's ✕ hides the agent for the session.
  */
 export function ElevenLabsAgent() {
   const [dismissed, setDismissed] = useState(false);
@@ -111,17 +112,6 @@ function Agent({ agent, onDismiss }: { agent: string; onDismiss: () => void }) {
     };
   }, []);
 
-  // on phones the widget's own ✕ on its open bubble shrinks it back to the small round button
-  useEffect(() => {
-    const host = ref.current;
-    if (!host) return;
-    const phone = window.matchMedia("(max-width: 767.98px)");
-    const set = () => (phone.matches ? host.setAttribute("dismissible", "true") : host.removeAttribute("dismissible"));
-    set();
-    phone.addEventListener("change", set);
-    return () => phone.removeEventListener("change", set);
-  }, []);
-
   // the label goes by the widget's bubble, wherever it is now: beside the small round button
   // (phones), above the wider one; once the visitor has used the widget it is not needed
   useEffect(() => {
@@ -185,13 +175,14 @@ function Agent({ agent, onDismiss }: { agent: string; onDismiss: () => void }) {
   return (
     <>
       {/* "bottom-right" is the inline end, as the widget follows the page's direction: left in Hebrew, right in English */}
-      {/* start-collapsed / mobile-fullscreen act on phones only (the widget's own 768px line) */}
+      {/* start-collapsed / mobile-fullscreen act on phones only (the widget's own 768px line); dismissible on all */}
       <elevenlabs-convai
         ref={ref}
         agent-id={agent}
         placement="bottom-right"
         start-collapsed="mobile"
         mobile-fullscreen="false"
+        dismissible="true"
         data-place={alone ? "alone" : undefined}
       />
       {at && !touched && (
