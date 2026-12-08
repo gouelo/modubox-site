@@ -59,6 +59,33 @@
   box-shadow: none;
 }
 
+/* The ElevenLabs agent's bubble (src/components/ElevenLabsAgent.tsx): on the side of the call and
+   WhatsApp buttons (end-4 / sm:end-6), 36px above the call button's top (CallFab), room for its
+   "Powered by" line; above the cookie banner while it is open (--convai-banner). Under the menu,
+   gallery and configurator panels. */
+elevenlabs-convai {
+  --el-overlay-padding: 16px;
+  z-index: 50;
+  bottom: max(10rem, var(--convai-banner, 0px));
+}
+elevenlabs-convai[data-place="alone"] {
+  bottom: max(10.75rem, var(--convai-banner, 0px));
+}
+@media (min-width: 640px) {
+  elevenlabs-convai {
+    --el-overlay-padding: 24px;
+    bottom: max(11rem, var(--convai-banner, 0px));
+  }
+  elevenlabs-convai[data-place="alone"] {
+    bottom: max(10.25rem, var(--convai-banner, 0px));
+  }
+}
+@media (min-width: 1024px) {
+  elevenlabs-convai[data-place="alone"] {
+    bottom: max(5.75rem, var(--convai-banner, 0px));
+  }
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;

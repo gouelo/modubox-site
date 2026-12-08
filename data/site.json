@@ -17,6 +17,8 @@
   },
   "floatingConfiguratorCta": true,
   "_floatingConfiguratorCta": "ניסוי (נובמבר 2026): מחסן קטן שמרחף בפינת המסך ומזמין לעצב מחסן ב־3D (src/components/FloatingConfiguratorCta.tsx). false = מוסתר מכל האתר. הטקסטים במילון (floatingCta ב-src/i18n/he.ts ו-en.ts).",
+  "elevenlabsAgentId": "agent_7201m89hne04fe9s17bwm4xnpfhb",
+  "_elevenlabsAgentId": "העוזר הדיגיטלי של ElevenLabs (צ'אט בטקסט ובקול): בועה צפה בכל דפי האתר, מעל כפתורי השיחה והוואטסאפ (src/components/ElevenLabsAgent.tsx). המראה, השפה והדומיינים המורשים נקבעים בלוח של ElevenLabs. ריק = מוסתר מכל האתר.",
   "email": "sales@modubox.com",
   "factory": "קיבוץ עין חרוד מאוחד",
   "factory2": "אזור תעשייה מבוא חורון",
