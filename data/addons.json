@@ -107,8 +107,7 @@
       "choices": [
         { "id": "none", "label": "ללא", "price": 0 },
         { "id": "grey", "label": "אלון עתיק", "price": 0, "swatch": "floor/wpc-grey.webp" },
-        { "id": "teak", "label": "חום טיק", "price": 0, "swatch": "floor/wpc-teak.webp" },
-        { "id": "light", "label": "אלון מולבן", "price": 0, "swatch": "floor/wpc-light.webp" }
+        { "id": "teak", "label": "חום טיק", "price": 0, "swatch": "floor/wpc-teak.webp" }
       ],
       "default": "none",
       "description": "שילוב של עץ ופולימר: מראה טבעי של עץ עם עמידות גבוהה. עובי 37 מ\"מ, כולל שכבת בידוד וספיגת רעשים. עמידה במים – שוטפים במים וסבון.",
@@ -123,16 +122,6 @@
       "maxQty": 6,
       "image": "photos/2bf4a45d.webp",
       "description": "שלדת מתכת ומדפי עץ בציפוי למינציה. עד 120 ק\"ג למדף. 96×40×183 ס\"מ."
-    },
-    {
-      "id": "shelf-5",
-      "name": "כוננית אוורסט 5 מדפים",
-      "group": "אחסון פנימי",
-      "kind": "qty",
-      "price": 300,
-      "maxQty": 6,
-      "image": "photos/cf06b2d0.webp",
-      "description": "שלדת מתכת ומדפי עץ בציפוי למינציה. עד 120 ק\"ג למדף. 96×40×190.5 ס\"מ."
     }
   ]
 }

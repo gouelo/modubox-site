@@ -61,8 +61,7 @@ describe("the credit in the price", () => {
     expect(addonsPaid("modubox-3x2", { "sliding-window": 1, "vent-grill": 1 })).toBe(380); // 1,380
     expect(addonsPaid("modubox-3x2", { "sliding-window": 2 })).toBe(1380); // 2,380
     expect(addonsPaid("modubox-3x3", { "wpc-floor": "grey" })).toBe(80); // 1,080
-    expect(addonsPaid("modubox-6x3", { "wpc-floor": "light" })).toBe(1160); // 2,160
-    expect(addonsPaid("modubox-3x2", { "shelf-5": 3 })).toBe(0);
+    expect(addonsPaid("modubox-6x3", { "wpc-floor": "teak" })).toBe(1160); // 2,160
     expect(addonsPaid("modubox-3x2", { "vent-grill": 5 })).toBe(0);
   });
 

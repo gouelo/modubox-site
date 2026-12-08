@@ -54,9 +54,9 @@ describe("which shed gets which gift", () => {
 describe("gifts in the price", () => {
   it("adds the shelving unit as a ₪0 line and keeps paid shelves charged", () => {
     const p = getProduct("modubox-2x2")!;
-    const q = quote(p, { "shelf-5": 2 }, [], DAY);
+    const q = quote(p, { "shelf-4": 2 }, [], DAY);
     expect(q.gift?.line).toMatchObject({ label: "מתנה: כוננית אוורסט 5 מדפים", total: 0, gift: true });
-    expect(q.total).toBe(p.price + 600);
+    expect(q.total).toBe(p.price + 500);
   });
 
   it("asks for the parquet colour, then names it, at ₪0", () => {
@@ -95,7 +95,7 @@ describe("the server's checkout agrees", () => {
     customer,
     installments: 1,
     items: [
-      { slug: "modubox-4x3", qty: 1, selections: { "wpc-floor": "light" }, fulfillment: "deliveryAndInstallation" },
+      { slug: "modubox-4x3", qty: 1, selections: { "wpc-floor": "grey" }, fulfillment: "deliveryAndInstallation" },
       { slug: "modubox-2x2", qty: 2, selections: {}, fulfillment: "deliveryAndInstallation" },
     ],
   };
@@ -115,10 +115,10 @@ describe("the server's checkout agrees", () => {
     const r = priceCheckout(body, { today: DAY });
     if (!r.ok) throw new Error(r.error);
     const items = paymentItems(r.order);
-    expect(items[0].Description.startsWith('מתנה: רצפת פרקט WPC – אלון מולבן (12 מ"ר)')).toBe(true);
+    expect(items[0].Description.startsWith('מתנה: רצפת פרקט WPC – אלון עתיק (12 מ"ר)')).toBe(true);
     expect(items.find((x) => x.Name.includes("2×2") || x.Quantity === 2)?.Description).toContain("מתנה: כוננית אוורסט 5 מדפים");
     const rows = orderRows("261120000001", "s", r.order);
-    expect(rows.items[0].addons).toContainEqual({ label: 'מתנה: רצפת פרקט WPC – אלון מולבן (12 מ"ר)', qty: 1, unitPrice: 0, total: 0, gift: true });
+    expect(rows.items[0].addons).toContainEqual({ label: 'מתנה: רצפת פרקט WPC – אלון עתיק (12 מ"ר)', qty: 1, unitPrice: 0, total: 0, gift: true });
     expect(rows.items[1].addons).toContainEqual({ label: "מתנה: כוננית אוורסט 5 מדפים", qty: 1, unitPrice: 0, total: 0, gift: true });
   });
 

@@ -17,7 +17,6 @@ const ICONS: Record<string, IconName> = {
   ac: "snow",
   "vent-grill": "wind",
   "shelf-4": "shelf",
-  "shelf-5": "shelf",
   "wpc-floor": "ruler",
 };
 
