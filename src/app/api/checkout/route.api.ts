@@ -1,6 +1,6 @@
-import { newOrderId, priceCheckout, type PricedOrder } from "@/lib/checkout";
+import { priceCheckout, type PricedOrder } from "@/lib/checkout";
 import { creditText } from "@/lib/pricing";
-import { persistNewOrder } from "@/lib/order-events";
+import { attachSession, dropOrder, saveOrderBeforePayment } from "@/lib/order-events";
 import { activeCoupons } from "@/lib/coupon-store";
 import { buildCreateSession, createSession, signReceipt, zcreditConfig } from "@/lib/zcredit";
 
@@ -38,17 +38,21 @@ export async function POST(req: Request) {
   const priced = priceCheckout(body, { coupons: await activeCoupons() });
   if (!priced.ok) return json({ error: priced.error, ...(priced.coupon ? { coupon: priced.coupon } : {}) }, 400);
   const order = priced.order;
-  const orderId = newOrderId();
   const origin = new URL(req.url).origin;
+
+  // saved in the database (waiting for payment) before the payment page: an
+  // order that can't be saved never goes to payment (the business is emailed)
+  const orderId = await saveOrderBeforePayment(order);
+  if (!orderId) return json({ error: "order_not_saved" }, 503);
 
   const session = await createSession(buildCreateSession(config, order, orderId, origin));
   if (!session.ok) {
     console.error("[checkout] CreateSession failed", JSON.stringify({ orderId, status: session.status, code: session.code, message: session.message, body: session.body }));
+    await dropOrder(orderId);
     // safe to show: Z-Credit's status and error, never the key or the request
     return json({ error: "payment_unavailable", zcreditError: { status: session.status, ReturnCode: session.code, ReturnMessage: session.message.slice(0, 300) } }, 502);
   }
-  // saved in the database (waiting for payment) when one is connected; the log stays as a backup
-  await persistNewOrder(orderId, session.sessionId, order);
+  await attachSession(orderId, session.sessionId);
   console.info("[checkout] order created, waiting for payment", JSON.stringify(orderLog(orderId, session.sessionId, order)));
   // the success page's receipt: it asks /api/checkout/status/ with it whether the order was paid
   const receipt = { session: session.sessionId, total: order.total, sig: signReceipt(config.key, orderId, order.total, session.sessionId) };

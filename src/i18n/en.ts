@@ -522,6 +522,7 @@ export const en: Dict = {
     unavailable: "Online payment isn’t available right now. Clicking “Place order” sends us your order, and a representative will call you to complete payment by phone. You can also send it on WhatsApp.",
     onRequest: "Your order includes an item priced on request, so it can’t be paid online. Send us the order and a representative will get back to you with a final price.",
     payFailed: "We couldn’t open the payment page. Please try again in a moment, or send us your order on WhatsApp.",
+    notSaved: (phone: string) => `We couldn’t save your order, so you weren’t sent to payment and weren’t charged. Call us on ${phone} or send us your order on WhatsApp, and we’ll complete it together.`,
     confirm: (price: string) => `Place order · ${price}`,
     orWhatsapp: "Or: send the order on WhatsApp",
     yourOrder: (n: number) => `Your order (${n})`,

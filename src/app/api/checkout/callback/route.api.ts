@@ -4,7 +4,9 @@ import { verifyOrder, verifyPayment, zcreditConfig, type CallbackData } from "@/
 // Z-Credit's callback (CallbackUrl): posted server to server after a successful
 // payment, retried up to 5 times while we don't answer 200. The post itself is
 // not trusted: the order and amount come signed in our own address, and the
-// payment is confirmed with Z-Credit (GetSessionStatus) before it counts.
+// payment is confirmed with Z-Credit (GetSessionStatus) before it counts. While
+// Z-Credit posts, GetSessionStatus has no transaction data yet: the post's
+// own data stands in, checked against the signed order and amount.
 export const dynamic = "force-dynamic";
 
 const text = (body: string, status = 200) => new Response(body, { status, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
@@ -36,7 +38,7 @@ export async function POST(req: Request) {
 
   let result;
   try {
-    result = await verifyPayment(config, sessionId, order, total);
+    result = await verifyPayment(config, sessionId, order, total, fetch, post);
   } catch (e) {
     // Z-Credit unreachable: answer an error, so it posts the callback again later
     console.error("[checkout] GetSessionStatus failed", { order, sessionId, error: String(e) });
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
   }
 
   if (!result.paid) {
-    console.warn("[checkout] callback NOT verified, order not paid", { order, sessionId, reason: result.reason });
+    console.warn("[checkout] callback NOT verified, order not paid", { order, sessionId, reason: result.reason, postFields: Object.keys(post) });
     return text("OK");
   }
 

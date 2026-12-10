@@ -92,14 +92,26 @@ export function orderRows(orderId: string, sessionId: string, order: PricedOrder
 /** A manual order's custom lines, in shekels. */
 export const customTotal = (order: Pick<PricedOrder, "custom">) => (order.custom ?? []).reduce((s, c) => s + c.price * c.qty, 0);
 
-/** Saves a new order, waiting for payment (POST /api/checkout, once Z-Credit gave it a payment page). */
+/** Saves a new order, waiting for payment (POST /api/checkout, before Z-Credit makes its payment page). Throws on an order number already used, deleted ones too. */
 export async function saveNewOrder(db: Db, orderId: string, sessionId: string, order: PricedOrder): Promise<void> {
   const rows = orderRows(orderId, sessionId, order);
   await db.transaction(async (tx) => {
+    if ((await tx.select({ id: deletedOrders.id }).from(deletedOrders).where(eq(deletedOrders.id, orderId))).length) throw new Error(`order number ${orderId} was used by a deleted order`);
+    // a number already in orders fails on the primary key
     await tx.insert(orders).values(rows.order);
     if (rows.items.length) await tx.insert(orderItems).values(rows.items);
     await tx.insert(orderEvents).values({ orderId, kind: "created", toStatus: "pending_payment", text: "הלקוח עבר לדף התשלום" });
   });
+}
+
+/** The payment page Z-Credit made for an order saved before it. */
+export async function setOrderSession(db: Db, orderId: string, sessionId: string): Promise<void> {
+  await db.update(orders).set({ zcreditSessionId: sessionId }).where(eq(orders.id, orderId));
+}
+
+/** An order saved at checkout whose payment page couldn't be made: the customer never reached payment, so it goes. */
+export async function dropUnpaidOrder(db: Db, orderId: string): Promise<void> {
+  await db.delete(orders).where(and(eq(orders.id, orderId), isNull(orders.paidAt)));
 }
 
 export interface Payment {

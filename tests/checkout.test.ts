@@ -263,6 +263,21 @@ describe("Z-Credit calls (mocked, never the live terminal)", () => {
     expect(checkSessionStatus(status({ UniqueID: "7", Total: 6890, J: 5 }), "7", 6890).paid).toBe(false);
     expect(checkSessionStatus({ HasError: true, ReturnCode: -1 }, "7", 6890).paid).toBe(false);
   });
+
+  it("while the callback is posted (paid, CallBackJSON still empty) the post stands in, checked against the order and amount", () => {
+    const paidNoData = { HasError: false, TransactionSuccess: true, CallBackJSON: "" };
+    expect(checkSessionStatus(paidNoData, "7", 6890)).toMatchObject({ paid: false, reason: "paid undefined, expected 6890" });
+    expect(checkSessionStatus(paidNoData, "7", 6890, { SessionId: "s1", UniqueID: "7", Total: "6890", J: 0, ReferenceNumber: "R1" })).toMatchObject({ paid: true, data: { ReferenceNumber: "R1" } });
+    expect(checkSessionStatus(paidNoData, "7", 6890, { UniqueID: "7", Total: 1 }).paid).toBe(false);
+    expect(checkSessionStatus(paidNoData, "7", 6890, { UniqueID: "8", Total: 6890 }).paid).toBe(false);
+    expect(checkSessionStatus(paidNoData, "7", 6890, { Total: 6890 }).paid).toBe(false);
+    expect(checkSessionStatus(paidNoData, "7", 6890, { UniqueID: "7", Total: 6890, J: 5 }).paid).toBe(false);
+    expect(checkSessionStatus(paidNoData, "7", 6890, { SessionId: "s1" }).paid).toBe(false);
+    // not paid in Z-Credit: the post counts for nothing
+    expect(checkSessionStatus({ HasError: false, TransactionSuccess: false }, "7", 6890, { UniqueID: "7", Total: 6890 }).paid).toBe(false);
+    // Z-Credit's own data wins over the post when it has it
+    expect(checkSessionStatus(status({ UniqueID: "7", Total: 1 }), "7", 6890, { UniqueID: "7", Total: 6890 }).paid).toBe(false);
+  });
 });
 
 describe("newOrderId", () => {

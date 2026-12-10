@@ -1,7 +1,7 @@
 import { getDb } from "@/db";
-import type { PricedOrder } from "./checkout";
-import { customerEmailConfig, customerOrderEmail, emailConfig, orderEmail, sendEmail } from "./notify";
-import { notifyPaidOrder, recordPayment, saveNewOrder, type FullOrder, type Payment } from "./orders";
+import { newOrderId, type PricedOrder } from "./checkout";
+import { customerEmailConfig, customerOrderEmail, emailConfig, orderAlertEmail, orderEmail, sendEmail, type OrderAlert } from "./notify";
+import { dropUnpaidOrder, notifyPaidOrder, recordPayment, saveNewOrder, setOrderSession, type FullOrder, type Payment } from "./orders";
 
 /**
  * What the checkout routes do with orders, in one place: save the new order,
@@ -9,15 +9,60 @@ import { notifyPaidOrder, recordPayment, saveNewOrder, type FullOrder, type Paym
  * database (DATABASE_URL) they do nothing, and orders stay only in the logs.
  */
 
-/** POST /api/checkout: never stops the customer from paying, even if the database fails. */
-export async function persistNewOrder(orderId: string, sessionId: string, order: PricedOrder): Promise<void> {
+/** Tries to save a new order: 3 tries, each with a new order number (a number already used, deleted orders too, is never reused). */
+export const SAVE_TRIES = 3;
+
+/**
+ * POST /api/checkout, before the payment page: the customer goes to pay only
+ * once the order is saved. Answers its order number, or null when it couldn't
+ * be saved (the business is emailed, and the customer is stopped). Without a
+ * database (DATABASE_URL) the order stays only in the logs, as before.
+ */
+export async function saveOrderBeforePayment(order: PricedOrder, wait = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<string | null> {
+  const db = getDb();
+  if (!db) return newOrderId();
+  let error = "";
+  for (let i = 0; i < SAVE_TRIES; i++) {
+    const orderId = newOrderId();
+    try {
+      await saveNewOrder(db, orderId, "", order);
+      return orderId;
+    } catch (e) {
+      error = String(e);
+      console.error("[orders] saving the new order failed", { orderId, try: i + 1, error });
+      if (i < SAVE_TRIES - 1) await wait(300);
+    }
+  }
+  await alertBusiness({ kind: "not_saved", orderId: "(לא נשמרה)", total: order.total, customer: order.customer, error });
+  return null;
+}
+
+/** The payment page made for a saved order; if this fails the payment still records it (by order number). */
+export async function attachSession(orderId: string, sessionId: string): Promise<void> {
   const db = getDb();
   if (!db) return;
+  await setOrderSession(db, orderId, sessionId).catch((e) => console.error("[orders] saving the session failed", { orderId, sessionId, error: String(e) }));
+}
+
+/** The payment page couldn't be made: the saved order goes, as the customer never reached payment. */
+export async function dropOrder(orderId: string): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  await dropUnpaidOrder(db, orderId).catch((e) => console.error("[orders] removing the unpaid order failed", { orderId, error: String(e) }));
+}
+
+/** An email to the business about an order the database failed on, straight through Resend: never throws. */
+export async function alertBusiness(a: OrderAlert): Promise<void> {
+  const email = emailConfig();
+  if (!email) {
+    console.error("[orders] ALERT not emailed: RESEND_API_KEY or ORDER_EMAIL_TO is missing", { kind: a.kind, orderId: a.orderId, total: a.total, error: a.error });
+    return;
+  }
   try {
-    await saveNewOrder(db, orderId, sessionId, order);
+    const id = await sendEmail(email, orderAlertEmail(a));
+    console.info("[orders] alert email sent", { kind: a.kind, orderId: a.orderId, resendId: id });
   } catch (e) {
-    // the callback makes the order from the payment if this one is missing
-    console.error("[orders] saving the new order failed", { orderId, error: String(e) });
+    console.error("[orders] ALERT email failed", { kind: a.kind, orderId: a.orderId, total: a.total, error: a.error, emailError: String(e) });
   }
 }
 
@@ -28,7 +73,27 @@ export async function persistNewOrder(orderId: string, sessionId: string, order:
 export async function orderPaid(p: Payment, origin: string): Promise<void> {
   const db = getDb();
   if (!db) return;
-  const { newlyPaid, deleted } = await recordPayment(db, p);
+  let recorded: Awaited<ReturnType<typeof recordPayment>>;
+  try {
+    recorded = await recordPayment(db, p);
+  } catch (e) {
+    // paid, but not in the database: the business hears of it anyway
+    const d = p.data;
+    await alertBusiness({
+      kind: "paid_not_recorded",
+      orderId: p.orderId,
+      total: p.total,
+      customer: { name: d.CustomerName, phone: d.CustomerPhone, email: d.CustomerEmail },
+      error: String(e),
+      details: [
+        ["Z-Credit session", p.sessionId],
+        ["אסמכתה", d.ReferenceNumber ? String(d.ReferenceNumber) : ""],
+        ["מספר אישור", d.ApprovalNumber ? String(d.ApprovalNumber) : ""],
+      ],
+    });
+    throw e;
+  }
+  const { newlyPaid, deleted } = recorded;
   if (deleted) {
     console.warn("[orders] payment for an order deleted in the admin: acknowledged, not recreated", { orderId: p.orderId, total: p.total });
     return;
