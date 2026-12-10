@@ -9,6 +9,7 @@ import { lp } from "@/i18n";
 import { useLocale, useT } from "@/i18n/client";
 import { CURRENCY, ecommerce, gaItems, savePending, track } from "@/lib/analytics";
 import { useCart } from "@/lib/cart-store";
+import { catalog } from "@/lib/catalog";
 import { checkoutRequest, MAX_INSTALLMENTS } from "@/lib/checkout";
 import { validPhone } from "@/lib/phone";
 import { formatCredit, formatILS } from "@/lib/format";
@@ -182,6 +183,7 @@ export function CheckoutFlow() {
       }
       if (j.error === "not_configured") setPayment("offline");
       else if (j.error === "invalid_coupon") setPayError(j.coupon?.error === "expired" ? t.cart.coupon.expired : t.cart.coupon.unknown);
+      else if (j.error === "order_not_saved") setPayError(k.notSaved(catalog(locale).site.phone));
       else setPayError(j.error === "price_on_request" ? k.onRequest : k.payFailed);
     } catch {
       setPayError(k.payFailed);

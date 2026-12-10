@@ -309,6 +309,59 @@ ${ads.length ? `<div style="border-top:1px solid #dbe3e2;margin:16px 0 8px"></di
   return { subject, html, text };
 }
 
+/** What went wrong with an order in the database, for the business's alert. */
+export interface OrderAlert {
+  /** "not_saved": the checkout couldn't save it, so the customer was stopped before payment; "paid_not_recorded": paid in Z-Credit, but not marked paid here */
+  kind: "not_saved" | "paid_not_recorded";
+  orderId: string;
+  total: number;
+  customer: { name?: string; phone?: string; email?: string | null; city?: string; address?: string };
+  error: string;
+  /** e.g. Z-Credit's session and reference number */
+  details?: [string, string][];
+}
+
+const ALERT_TITLE = {
+  not_saved: "הזמנה לא נשמרה: הלקוח לא הועבר לתשלום",
+  paid_not_recorded: "הזמנה שולמה ב־Z-Credit אבל לא נרשמה באתר",
+} as const;
+
+/**
+ * The alert to the business when saving an order or marking it paid fails in
+ * the database: it goes straight through Resend, so it arrives even when the
+ * database is down, with all it needs to call the customer back.
+ */
+export function orderAlertEmail(a: OrderAlert) {
+  const subject = `⚠️ ${ALERT_TITLE[a.kind]} · ${a.orderId} · ${formatILS(a.total)}`;
+  const action =
+    a.kind === "paid_not_recorded"
+      ? "הלקוח שילם. ההזמנה לא מופיעה בממשק הניהול כשולמה, ולא נשלח עליה מייל רגיל. יש לבדוק ב־Z-Credit ולהשלים אותה ידנית."
+      : "הלקוח ראה הודעת שגיאה עם הטלפון והוואטסאפ, ולא חויב. כדאי לחזור אליו.";
+  const c = a.customer;
+  const rows: [string, string][] = [
+    ["מספר הזמנה", a.orderId],
+    ["סכום", formatILS(a.total)],
+    ["שם", c.name ?? ""],
+    ["טלפון", c.phone ?? ""],
+    ["מייל", c.email ?? ""],
+    ["יישוב", c.city ?? ""],
+    ["כתובת", c.address ?? ""],
+    ...(a.details ?? []),
+    ["השגיאה", a.error],
+  ];
+  const shown = rows.filter(([, v]) => v);
+  const html = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;font-family:Arial,Helvetica,sans-serif;color:#0a1517">
+<div style="max-width:560px;margin:0 auto;padding:24px 16px" dir="rtl">
+<div style="font-size:20px;font-weight:bold;color:#b91c1c">${esc(ALERT_TITLE[a.kind])}</div>
+<p style="font-size:15px;line-height:1.6">${esc(action)}</p>
+<table style="width:100%;border-collapse:collapse;font-size:15px">${shown
+    .map(([k, v]) => `<tr><td style="padding:6px 0;color:#46575b;white-space:nowrap;vertical-align:top;padding-left:12px">${esc(k)}</td><td style="padding:6px 0;font-weight:bold;word-break:break-word">${esc(v)}</td></tr>`)
+    .join("")}</table>
+</div></body></html>`;
+  const text = [subject, "", action, "", ...shown.map(([k, v]) => `${k}: ${v}`)].join("\n");
+  return { subject, html, text };
+}
+
 /** Sends it with Resend's API and answers Resend's id for it (findable under Emails in Resend). Throws when Resend doesn't take it. */
 export async function sendEmail(config: EmailConfig, msg: { subject: string; html: string; text: string; replyTo?: string }, fetcher: typeof fetch = fetch): Promise<string | undefined> {
   const res = await fetcher("https://api.resend.com/emails", {

@@ -266,15 +266,25 @@ export type Verification = { paid: true; data: CallbackData } | { paid: false; r
 
 /**
  * Asks Z-Credit whether a session was paid, and checks that it was paid for
- * this order, in full, as a regular charge.
+ * this order, in full, as a regular charge. `posted`: the callback's own post,
+ * used only when GetSessionStatus has no transaction data yet (see below).
  */
-export async function verifyPayment(config: ZCreditConfig, sessionId: string, order: string, total: number, fetcher: typeof fetch = fetch): Promise<Verification> {
+export async function verifyPayment(config: ZCreditConfig, sessionId: string, order: string, total: number, fetcher: typeof fetch = fetch, posted?: CallbackData): Promise<Verification> {
   const s = await post("GetSessionStatus", { Key: config.key, TerminalNumber: config.terminal, SessionId: sessionId }, fetcher);
-  return checkSessionStatus(s, order, total);
+  return checkSessionStatus(s, order, total, posted);
 }
 
-/** GetSessionStatus's answer, checked against the order it should have paid. */
-export function checkSessionStatus(s: Record<string, unknown>, order: string, total: number): Verification {
+const hasTotal = (d: CallbackData) => d.Total !== undefined && d.Total !== null && d.Total !== "";
+
+/**
+ * GetSessionStatus's answer, checked against the order it should have paid.
+ * While Z-Credit is still posting the callback, GetSessionStatus already says
+ * TransactionSuccess but has no transaction in CallBackJSON yet (live logs:
+ * every callback got "paid undefined", while the success page's check of the
+ * same session seconds later passed). Then the callback's post is the
+ * transaction, and it must name this order and the signed amount.
+ */
+export function checkSessionStatus(s: Record<string, unknown>, order: string, total: number, posted?: CallbackData): Verification {
   if (s.HasError === true) return { paid: false, reason: `GetSessionStatus error ${s.ReturnCode}: ${s.ReturnMessage}` };
   if (s.TransactionSuccess !== true) return { paid: false, reason: `not paid (result ${s.TransactionResultCode ?? "?"})` };
   let data: CallbackData = {};
@@ -282,6 +292,11 @@ export function checkSessionStatus(s: Record<string, unknown>, order: string, to
     data = typeof s.CallBackJSON === "string" && s.CallBackJSON ? JSON.parse(s.CallBackJSON) : {};
   } catch {
     return { paid: false, reason: "CallBackJSON is not JSON" };
+  }
+  if (!hasTotal(data) && posted) {
+    if (!hasTotal(posted)) return { paid: false, reason: "no Total in CallBackJSON or in the callback post" };
+    if (posted.UniqueID === undefined || posted.UniqueID === null) return { paid: false, reason: "the callback post has no UniqueID" };
+    data = posted;
   }
   if (data.UniqueID !== undefined && String(data.UniqueID) !== order) return { paid: false, reason: `paid for order ${data.UniqueID}, not ${order}` };
   if (Number(data.Total) !== total) return { paid: false, reason: `paid ${data.Total}, expected ${total}` };
