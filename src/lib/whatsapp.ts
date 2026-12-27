@@ -46,10 +46,12 @@ export function designLines(d: CartDesign, locale: Locale = "he"): string[] {
   return [t.design(d.link), ...(d.exact ? [] : [t.designTodo])];
 }
 
-export function productMessage(product: Product): string {
+/** Asking about a product from its page, with the profiles' colour picked there (if it offers one). */
+export function productMessage(product: Product, selections: Selections = {}): string {
   const locale = product.locale ?? "he";
   const t = dict(locale).whatsapp;
-  return [t.product(product.name), t.config.base(formatILS(product.price, locale))].join("\n");
+  const color = profileColorOf(product, selections);
+  return [t.product(product.name), t.config.base(formatILS(product.price, locale)), ...(color ? [profileLine(color, locale)] : [])].join("\n");
 }
 
 export interface Customer {
