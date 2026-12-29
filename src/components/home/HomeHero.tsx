@@ -115,6 +115,13 @@ export function HomeHero({ fromPrice, sizes, range }: { fromPrice: string; sizes
       </div>
 
       <div className="container-x grid items-center gap-6 py-6 sm:py-8 lg:py-10">
+        {/* the proud line (structures sold in all, export to Europe), leading the numbers */}
+        <div className="border-b border-white/15 pb-6 text-center sm:pb-8">
+          <h2 className="text-balance text-[1.75rem] leading-tight sm:text-4xl lg:text-5xl">
+            <span className="block text-glow">{h.trust.sold}</span> <span className="block">{h.trust.promise}</span>
+          </h2>
+          <p className="mx-auto mt-3 max-w-md text-balance leading-7 text-white/80 sm:max-w-2xl sm:text-lg">{h.trust.europe}</p>
+        </div>
         <dl className="grid grid-cols-2 gap-y-4 sm:grid-cols-4">
           {[
             { v: `${site.rating}`, k: t.common.reviewsOnGoogle(site.reviewCount), stars: true },
