@@ -174,6 +174,11 @@ export const en: Dict = {
     madeInIsrael: "Made in Israel",
     delivery: "Delivery & installation",
     caption: "A garden office by Modubox",
+    trust: {
+      sold: "Over 20,000 structures sold.",
+      promise: "A company you can count on.",
+      europe: "We're proud of every one of them, and proud to export our sheds to Europe too.",
+    },
     stats: {
       warranty: "year warranty",
       days: "business days to install",
