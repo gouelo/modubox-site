@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useLocale, useT } from "@/i18n/client";
 import { formatILS } from "@/lib/format";
 import type { Addon, AddonChoice } from "@/lib/types";
+import { DiscountedPrice } from "../DiscountedPrice";
 import { Icon, type IconName } from "../Icon";
 
 const ICONS: Record<string, IconName> = {
@@ -30,7 +31,7 @@ export function PriceTag({ price, per = false, className = "" }: { price: number
   if (price === 0) return <span className={`text-sm font-semibold text-ink-soft ${className}`}>{t.common.noExtra}</span>;
   return (
     <span className={`text-sm font-bold tabular-nums ${className}`}>
-      +{formatILS(price, locale)}
+      <DiscountedPrice amount={price} format={(n) => `+${formatILS(n, locale)}`} />
       {per && <span className="font-normal text-ink-soft"> {t.builder.perUnit}</span>}
     </span>
   );

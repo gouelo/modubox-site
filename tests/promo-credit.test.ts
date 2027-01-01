@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getProduct, productsIn } from "@/lib/catalog";
+import { addonsFor, getProduct, products } from "@/lib/catalog";
 import { paymentItems, priceCheckout } from "@/lib/checkout";
+import { parseCoupons } from "@/lib/coupons";
 import { orderRows } from "@/lib/orders";
 import { quote, summarizeCart } from "@/lib/pricing";
-import { creditActive, creditFor, creditRules, israelNow } from "@/lib/promo-credit";
+import { afterDiscount, creditActive, creditRules, israelNow } from "@/lib/promo-credit";
 import { configMessage, orderMessage } from "@/lib/whatsapp";
-import type { Selections } from "@/lib/types";
+import type { CartItem, Selections } from "@/lib/types";
 
-// The December 2026 add-ons credit: ₪1,000 per Modubox shed on the promotion's add-ons.
-const AT = "2026-12-10T12:00";
+// The January 2027 add-ons promotion: 35% off every add-on, no cap.
+const AT = "2027-01-10T12:00";
+const LABEL = "35% הנחה על התוספות";
 const customer = { name: "ישראל ישראלי", phone: "0521234567", email: "", city: "חיפה", address: "הרצל 1", notes: "" };
 
 beforeEach(() => {
@@ -18,137 +20,101 @@ afterEach(() => {
   creditRules.enabled = false;
 });
 
-/** What the customer pays for a shed's add-ons with the credit. */
-const addonsPaid = (slug: string, selections: Selections) => {
+/** What the customer pays for a product's add-ons. */
+const addonsPaid = (slug: string, selections: Selections, at = AT) => {
   const p = getProduct(slug)!;
-  return quote(p, selections, [], AT).total - p.price;
+  return quote(p, selections, [], at).total - p.price;
 };
 
-describe("when the credit runs", () => {
-  it("starts Sunday 6.12.2026 at 06:00 and ends 31.12.2026 at 23:59, Israel time", () => {
-    expect(creditActive("2026-12-05T23:59")).toBe(false);
-    expect(creditActive("2026-12-06T05:59")).toBe(false);
-    expect(creditActive("2026-12-06T06:00")).toBe(true);
-    expect(creditActive("2026-12-31T23:59")).toBe(true);
-    expect(creditActive("2027-01-01T00:00")).toBe(false);
-    creditRules.enabled = false;
-    expect(creditActive(AT)).toBe(false);
+describe("when the promotion runs", () => {
+  it("starts Sunday 3.1.2027 at 06:00 and ends 28.1.2027 at 23:59, by the clock in Israel", () => {
+    expect(creditActive(israelNow(new Date("2027-01-03T03:59:59Z")))).toBe(false);
+    expect(creditActive(israelNow(new Date("2027-01-03T04:00:00Z")))).toBe(true);
+    expect(creditActive(israelNow(new Date("2027-01-28T21:59:59Z")))).toBe(true);
+    expect(creditActive(israelNow(new Date("2027-01-28T22:00:00Z")))).toBe(false);
   });
 
-  it("reads the clock in Israel, wherever the server runs", () => {
-    expect(israelNow(new Date("2026-12-06T03:59:00Z"))).toBe("2026-12-06T05:59");
-    expect(israelNow(new Date("2026-12-06T04:00:00Z"))).toBe("2026-12-06T06:00");
-    expect(israelNow(new Date("2026-12-31T21:59:30Z"))).toBe("2026-12-31T23:59");
-    expect(creditActive(israelNow(new Date("2026-12-31T22:00:00Z")))).toBe(false);
-    // the November gift promotion is over by then: the two never meet
-    expect(creditActive("2026-12-03T12:00")).toBe(false);
-  });
-
-  it("is on every Modubox shed, and on nothing else", () => {
-    const sheds = productsIn("modubox");
-    expect(sheds).toHaveLength(18);
-    for (const p of sheds) expect(creditFor(p, AT), p.slug).toBe(1000);
-    for (const slug of ["toilet-1x1", "toilet-shower-3x1", "guard-booth-2x2", "gilboa-xl", "gilboa-s"]) {
-      expect(creditFor(getProduct(slug)!, AT), slug).toBe(0);
+  it("leaves no December credit, before or after", () => {
+    for (const at of ["2026-12-10T12:00", "2026-12-31T23:59", "2027-01-01T12:00", "2027-01-03T05:59", "2027-01-29T00:00"]) {
+      const q = quote(getProduct("modubox-3x2")!, { "shelf-4": 1 }, [], at);
+      expect(q.credit, at).toBeNull();
+      expect(q.total, at).toBe(7800 + 250);
     }
   });
 });
 
-describe("the credit in the price", () => {
-  it("matches Yoel's examples", () => {
-    expect(addonsPaid("modubox-3x2", { "shelf-4": 3, "vent-grill": 1 })).toBe(0); // 940
-    expect(addonsPaid("modubox-3x2", { "wpc-floor": "teak", "shelf-4": 1 })).toBe(0); // 720 + 250
-    expect(addonsPaid("modubox-3x2", { "sliding-window": 1, "vent-grill": 1 })).toBe(380); // 1,380
-    expect(addonsPaid("modubox-3x2", { "sliding-window": 2 })).toBe(1380); // 2,380
-    expect(addonsPaid("modubox-3x3", { "wpc-floor": "grey" })).toBe(80); // 1,080
-    expect(addonsPaid("modubox-6x3", { "wpc-floor": "teak" })).toBe(1160); // 2,160
-    expect(addonsPaid("modubox-3x2", { "vent-grill": 5 })).toBe(0);
+describe("the discount in the price", () => {
+  it("rounds each unit's price down to a whole shekel", () => {
+    expect(afterDiscount(1190, 35)).toBe(773); // 773.5
+    expect(afterDiscount(250, 35)).toBe(162); // 162.5
+    expect(afterDiscount(1400, 35)).toBe(910);
+    expect(addonsPaid("modubox-3x2", { "sliding-window": 1 })).toBe(773);
+    expect(addonsPaid("modubox-3x2", { "sliding-window": 3 })).toBe(3 * 773);
+    expect(addonsPaid("modubox-3x2", { "wpc-floor": "teak" })).toBe(468); // 720
   });
 
-  it("covers each promotion add-on at its list price", () => {
-    const p = getProduct("modubox-4x3")!;
-    const cases: [Selections, number][] = [
-      [{ "extra-door": 1 }, 1190],
-      [{ "double-door": 1 }, 1190],
-      [{ "glass-wall": "glass" }, 1190],
-      [{ "glass-wall": "glass-shutter" }, 1990],
-      [{ "glass-wall+glass": 2 }, 2380],
-      [{ "electric-panel": 1 }, 1790],
-    ];
-    for (const [sel, list] of cases) {
-      const q = quote(p, sel, [], AT);
-      expect(q.credit, JSON.stringify(sel)).toMatchObject({ amount: 1000, eligible: list, used: 1000, left: 0 });
-      expect(q.total, JSON.stringify(sel)).toBe(p.price + list - 1000);
+  it("covers every paid add-on, each option of it, on every product that takes it", () => {
+    let checked = 0;
+    for (const p of products) {
+      for (const a of addonsFor(p)) {
+        const options: [Selections, number | null | undefined][] = a.kind === "choice" ? (a.choices ?? []).filter((c) => c.id !== a.default).map((c) => [{ [a.id]: c.id }, c.price]) : [[{ [a.id]: 1 }, a.price]];
+        for (const [sel, price] of options) {
+          if (!price) continue;
+          expect(addonsPaid(p.slug, sel), `${p.slug} ${JSON.stringify(sel)}`).toBe(afterDiscount(price, 35));
+          checked++;
+        }
+      }
     }
+    expect(checked).toBeGreaterThan(200);
+  });
+
+  it("has no cap on the number or value of add-ons", () => {
+    expect(addonsPaid("modubox-6x3", { "electric-panel": 10, "shelf-4": 6, "sliding-window": 4, "glass-wall+glass": 2, "glass-wall+glass-shutter": 2 })).toBe(10 * 1163 + 6 * 162 + 4 * 773 + 2 * 773 + 2 * 1293);
+  });
+
+  it("leaves the products themselves, restroom units and delivery at full price", () => {
+    for (const p of products) expect(quote(p, {}, [], AT).total, p.slug).toBe(p.price);
+    const items: CartItem[] = [{ id: "a", slug: "modubox-3x2", qty: 1, selections: { "shelf-4": 1 }, fulfillment: "deliveryAndInstallation" }, { id: "b", slug: "toilet-1x1", qty: 1, selections: { "profile-color": "black" }, fulfillment: "deliveryAndInstallation" }];
+    const on = summarizeCart(items, "he", AT);
+    const off = summarizeCart(items, "he", "2027-01-03T05:59");
+    expect(on.fulfillmentTotal).toBe(off.fulfillmentTotal);
+    expect(on.payLater).toBe(off.payLater);
+    expect(on.lines[1].itemsTotal).toBe(getProduct("toilet-1x1")!.price);
+    expect(off.total - on.total).toBe(250 - 162);
   });
 
   it("puts one discount line on the shed, with list prices left as they are", () => {
-    const p = getProduct("modubox-3x2")!;
-    const q = quote(p, { "sliding-window": 1, "vent-grill": 1 }, [], AT);
+    const q = quote(getProduct("modubox-3x2")!, { "sliding-window": 1, "vent-grill": 1 }, [], AT);
     expect(q.lines.find((l) => l.id === "sliding-window")?.total).toBe(1190);
-    expect(q.lines.filter((l) => l.credit)).toEqual([{ id: "credit", label: "הטבת מבצע דצמבר", qty: 1, unitPrice: -1000, total: -1000, credit: true }]);
-    expect(q.credit).toMatchObject({ used: 1000, left: 0 });
+    expect(q.lines.filter((l) => l.credit)).toEqual([{ id: "credit", label: LABEL, qty: 1, unitPrice: -484, total: -484, credit: true }]);
+    expect(q.credit).toEqual({ percent: 35, eligible: 1380, used: 484 });
+    expect(quote(getProduct("modubox-3x2")!, {}, [], AT).lines.some((l) => l.credit)).toBe(false);
   });
 
-  it("shows what is left of the credit, and no line before anything is chosen", () => {
-    const p = getProduct("modubox-3x2")!;
-    expect(quote(p, {}, [], AT).credit).toEqual({ amount: 1000, eligible: 0, used: 0, left: 1000 });
-    expect(quote(p, {}, [], AT).lines.some((l) => l.credit)).toBe(false);
-    expect(quote(p, { "shelf-4": 2 }, [], AT).credit).toMatchObject({ used: 500, left: 500 });
+  it("covers the 3D configurator's extra doors too; a price on request stays one", () => {
+    const q = quote(getProduct("modubox-3x2")!, {}, [{ id: "extra-door+", label: "דלת נוספת", qty: 2, unitPrice: 1190 }, { id: "cfg-kipp", label: "קיפ", qty: 1, unitPrice: null }], AT);
+    expect(q.credit).toMatchObject({ eligible: 2380, used: 2 * 417 });
+    expect(q.onRequest).toHaveLength(1);
   });
 
-  it("never uses the credit on other add-ons (the air conditioner), which stay at full price", () => {
-    const p = getProduct("modubox-3x2")!;
-    const q = quote(p, { ac: "tornado-12", "shelf-4": 1 }, [], AT);
-    expect(q.credit).toMatchObject({ eligible: 250, used: 250 });
-    expect(q.total).toBe(p.price + 1400);
-    expect(quote(p, { ac: "tornado-12" }, [], AT).total).toBe(p.price + 1400);
-  });
-
-  it("covers the 3D configurator's extra doors and glass walls too", () => {
-    const p = getProduct("modubox-3x2")!;
-    const q = quote(p, {}, [{ id: "extra-door+", label: "דלת נוספת", qty: 1, unitPrice: 1190 }, { id: "cfg-kipp", label: "קיפ", qty: 1, unitPrice: null }], AT);
-    expect(q.credit).toMatchObject({ eligible: 1190, used: 1000 });
-  });
-
-  it("is off outside its days, and when the builder asks for it off", () => {
-    const p = getProduct("modubox-3x2")!;
-    expect(quote(p, { "shelf-4": 1 }, [], "2026-12-05T20:00").total).toBe(p.price + 250);
-    expect(quote(p, { "shelf-4": 1 }, [], AT, { credit: false }).total).toBe(p.price + 250);
-    expect(quote(p, { "shelf-4": 1 }, [], AT, { credit: false }).credit).toBeNull();
-  });
-
-  it("gives one credit per shed: two sheds, two credits, each on its own add-ons", () => {
-    const cart = summarizeCart([
-      { id: "a", slug: "modubox-3x2", qty: 2, selections: { "sliding-window": 2 }, fulfillment: "deliveryAndInstallation" },
-      { id: "b", slug: "modubox-2x2", qty: 1, selections: { "shelf-4": 1 }, fulfillment: "deliveryAndInstallation" },
-    ], "he", AT);
-    expect(cart.lines[0].itemsTotal).toBe(2 * (7800 + 2380 - 1000));
-    expect(cart.lines[1].itemsTotal).toBe(5990);
+  it("is off when the builder asks for it off (its first render)", () => {
+    const q = quote(getProduct("modubox-3x2")!, { "shelf-4": 1 }, [], AT, { credit: false });
+    expect(q.total).toBe(7800 + 250);
+    expect(q.credit).toBeNull();
   });
 
   it("reads in English on the English site", () => {
-    const p = getProduct("modubox-3x2", "en")!;
-    expect(quote(p, { "shelf-4": 1 }, [], AT).lines.find((l) => l.credit)?.label).toBe("December offer credit");
+    expect(quote(getProduct("modubox-3x2", "en")!, { "shelf-4": 1 }, [], AT).lines.find((l) => l.credit)?.label).toBe("35% off add-ons");
   });
 });
 
 describe("WhatsApp messages", () => {
-  it("puts the credit on its own line in the builder's quote, and takes it off the total", () => {
+  it("put the discount on its own line, in the builder's quote and the cart's order", () => {
     const p = getProduct("modubox-3x2")!;
-    const sel = { "sliding-window": 1, "vent-grill": 1 };
-    const m = configMessage(p, quote(p, sel, [], AT), sel);
-    expect(m).toContain("• חלון הזזה כולל רשת – 1,190 ₪");
-    expect(m).toContain("🎁 הטבת מבצע דצמבר: −1,000 ₪");
-    expect(m).toContain(`${(7800 + 380 + (p.fulfillment.deliveryAndInstallation ?? 0)).toLocaleString("he-IL")} ₪`);
-  });
-
-  it("shows the credit in the cart's WhatsApp order", () => {
-    const cart = summarizeCart([{ id: "a", slug: "modubox-3x2", qty: 1, selections: { "shelf-4": 3, "vent-grill": 1 }, fulfillment: "deliveryAndInstallation" }], "he", AT);
-    const m = orderMessage(cart);
-    expect(m).toContain("🎁 הטבת מבצע דצמבר: −940 ₪");
-    expect(m).toContain("1. מחסן");
-    expect(m).toContain("7,800 ₪");
+    const sel = { "sliding-window": 1 };
+    expect(configMessage(p, quote(p, sel, [], AT), sel)).toContain(`🎁 ${LABEL}: −417 ₪`);
+    const cart = summarizeCart([{ id: "a", slug: "modubox-3x2", qty: 1, selections: sel, fulfillment: "deliveryAndInstallation" }], "he", AT);
+    expect(orderMessage(cart)).toContain(`🎁 ${LABEL}: −417 ₪`);
   });
 });
 
@@ -162,36 +128,45 @@ describe("the server's checkout agrees", () => {
       { slug: "modubox-3x2", qty: 2, selections: { "sliding-window": 1, "vent-grill": 1, ac: "tornado-12" }, fulfillment: "deliveryAndInstallation" },
     ],
   };
+  // off: 1,080 → 702; per shed 1,190 → 773, 190 → 123, 1,400 → 910
+  const OFF = 378 + 2 * (417 + 67 + 490);
 
-  it("charges the credit's price, the same as the cart", () => {
-    const r = priceCheckout(body, { today: AT });
-    if (!r.ok) throw new Error(r.error);
-    const p33 = getProduct("modubox-3x3")!;
-    const p32 = getProduct("modubox-3x2")!;
-    const delivery = (p33.fulfillment.deliveryAndInstallation ?? 0) + (p32.fulfillment.deliveryAndInstallation ?? 0) * 2;
-    expect(r.order.total).toBe(9800 + 80 + 2 * (7800 + 380 + 1400) + delivery);
-    const client = summarizeCart(body.items.map((x, i) => ({ id: String(i), ...x })) as never, "he", AT);
-    expect(client.total).toBe(r.order.total);
+  it("prices by the clock at both ends, the same as the cart", () => {
+    const total = (today: string) => {
+      const r = priceCheckout(body, { today });
+      if (!r.ok) throw new Error(r.error);
+      expect(summarizeCart(body.items.map((x, i) => ({ id: String(i), ...x })) as never, "he", today).total).toBe(r.order.total);
+      return r.order.total;
+    };
+    const full = total("2027-01-03T05:59");
+    expect(total("2027-01-03T06:00")).toBe(full - OFF);
+    expect(total("2027-01-28T23:59")).toBe(full - OFF);
+    expect(total("2027-01-29T00:00")).toBe(full);
   });
 
-  it("prices by the clock: no credit before 6.12 06:00", () => {
-    const before = priceCheckout(body, { today: "2026-12-06T05:59" });
-    const after = priceCheckout(body, { today: "2026-12-06T06:00" });
-    if (!before.ok || !after.ok) throw new Error("not priced");
-    expect(before.order.total - after.order.total).toBe(1000 + 2 * 1000);
+  it("takes no price or discount from the browser", () => {
+    const forged = { ...body, total: 1, items: body.items.map((x) => ({ ...x, price: 1, unitPrice: 1, credit: 99999 })) };
+    const a = priceCheckout(body, { today: AT });
+    const b = priceCheckout(forged, { today: AT });
+    if (!a.ok || !b.ok) throw new Error("not priced");
+    expect(b.order.total).toBe(a.order.total);
   });
 
-  it("sends Z-Credit the net amount, with the credit in the description, and saves it on the order's lines", () => {
+  it("sends Z-Credit the net amount, with the discount in the description, and saves it on the order's lines", () => {
     const r = priceCheckout(body, { today: AT });
     if (!r.ok) throw new Error(r.error);
     const items = paymentItems(r.order);
-    const shed = items.filter((x) => !x.Name.startsWith("הובלה"));
-    expect(shed[0].Amount).toBe(9800 + 80);
-    expect(shed[0].Description).toContain("הטבת מבצע דצמבר: −1,000 ₪");
-    expect(shed[1].Amount).toBe(7800 + 380 + 1400);
+    expect(items[0].Amount).toBe(9800 + 702);
+    expect(items[0].Description).toContain(`${LABEL}: −378 ₪`);
     expect(items.reduce((s, x) => s + x.Amount * x.Quantity, 0)).toBe(r.order.total);
-    const rows = orderRows("261210000001", "s", r.order);
-    expect(rows.items[0].addons).toContainEqual({ label: "הטבת מבצע דצמבר", qty: 1, unitPrice: -1000, total: -1000, credit: true });
-    expect(rows.items[0].unitTotal).toBe(9880);
+    const rows = orderRows("270110000001", "s", r.order);
+    expect(rows.items[0].addons).toContainEqual({ label: LABEL, qty: 1, unitPrice: -378, total: -378, credit: true });
+    expect(rows.items[0].unitTotal).toBe(9800 + 702);
+  });
+
+  it("takes a coupon off the discounted price", () => {
+    const r = priceCheckout({ ...body, coupon: "TEN", items: [{ slug: "modubox-3x2", qty: 1, selections: { "sliding-window": 1 }, fulfillment: "deliveryAndInstallation" }] }, { today: AT, coupons: parseCoupons("TEN=10%") });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.order.coupon?.amount).toBe(Math.round((7800 + 773) * 0.1));
   });
 });

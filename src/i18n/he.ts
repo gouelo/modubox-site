@@ -223,7 +223,8 @@ export const he = {
   },
 
   credit: {
-    left: (left: string, amount: string) => `נותרו ${left} מתוך ${amount} הטבה`,
+    was: "מחיר לפני ההנחה:",
+    now: "מחיר אחרי ההנחה:",
   },
 
   motion: { pause: "עצירת התנועה", play: "הפעלת התנועה" },

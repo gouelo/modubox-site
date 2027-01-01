@@ -1,45 +1,38 @@
 import creditFile from "../../data/promo-credit.json";
-import type { Category, Product } from "./types";
 
 /**
- * The add-ons credit (data/promo-credit.json, December 2026): every shed in
- * the promotion gets a set amount off the promotion's add-ons, at their list
- * prices. One credit per shed, never per add-on: it covers the first ₪amount
- * of those add-ons, and the customer pays the rest. It switches itself on and
- * off by the clock in Israel. The builder, the cart and the server's checkout
- * all price with this (quote() in pricing.ts), so they agree.
+ * The add-ons promotion (data/promo-credit.json, January 2027): a percentage
+ * off every paid add-on, with no cap, on every product that takes add-ons;
+ * never off the structure, delivery or installation. It comes off in one line
+ * per shed (`credit`, as December 2026's ₪1,000 credit did: saved orders keep
+ * theirs). It switches itself on and off by the clock in Israel. The builder,
+ * the cart and the server's checkout all price with this (quote() in
+ * pricing.ts), so they agree.
  */
 export interface CreditRules {
   enabled: boolean;
   /** first and last minute, inclusive, YYYY-MM-DDTHH:MM in Israel */
   start: string;
   end: string;
-  /** whole shekels per shed */
-  amount: number;
-  categories: Category[];
-  /** the add-ons it applies to (data/addons.json ids) */
-  addons: string[];
+  /** percent off each add-on's list price */
+  percent: number;
   /** the discount line's name, Hebrew and English */
   label: string;
   en: string;
-  banner: CreditBanner;
+  banner: { he: CreditBannerWords; en: CreditBannerWords };
 }
 
 export interface CreditBannerWords {
-  eyebrow: string;
+  /** artwork under public/images, shown whole; empty: the add-ons' own pictures */
+  image: string;
+  /** the artwork's words */
+  alt: string;
   title: string;
   tagline: string;
   text: string;
   fine: string;
   ctaLabel: string;
   ctaHref: string;
-}
-
-export interface CreditBanner {
-  /** a photo under public/images; empty: the add-ons' own pictures */
-  image: string;
-  he: CreditBannerWords;
-  en: CreditBannerWords;
 }
 
 /** The rules in force (tests switch them off in tests/setup.ts). */
@@ -55,20 +48,17 @@ export function israelNow(now = new Date()): string {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
-/** True while the credit runs. `at`: Israel time, YYYY-MM-DDTHH:MM, or a day (YYYY-MM-DD, taken at noon). */
+/** True while the promotion runs. `at`: Israel time, YYYY-MM-DDTHH:MM, or a day (YYYY-MM-DD, taken at noon). */
 export function creditActive(at = israelNow(), rules = creditRules): boolean {
   const t = at.length === 10 ? `${at}T12:00` : at.slice(0, 16);
   return rules.enabled && t >= rules.start && t <= rules.end;
 }
 
-/** The credit a product earns at `at`: its amount, or 0 (not a shed in the promotion, or not its days). */
-export function creditFor(product: Product, at?: string, rules = creditRules): number {
-  if (!creditActive(at, rules) || !rules.categories.includes(product.category)) return 0;
-  return rules.amount;
-}
+/** The percentage off add-ons at `at`, or 0 (not its days). */
+export const creditPercent = (at?: string, rules = creditRules) => (creditActive(at, rules) ? rules.percent : 0);
 
-/** The credit applies to this quote line ("glass-wall+glass" belongs to "glass-wall"). */
-export const creditCovers = (lineId: string, rules = creditRules) => rules.addons.includes(lineId.split("+")[0]);
+/** An add-on's unit price after the discount: whole shekels, rounded down (never less than the percentage promised). */
+export const afterDiscount = (price: number, percent: number) => Math.floor((price * (100 - percent)) / 100);
 
 /** The discount line's name in a language. */
 export const creditName = (locale: "he" | "en", rules = creditRules) => (locale === "en" ? rules.en : rules.label);

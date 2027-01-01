@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { CouponBox } from "@/components/CouponBox";
+import { WasNow } from "@/components/DiscountedPrice";
 import { GiftPicker } from "@/components/GiftPicker";
 import { Icon } from "@/components/Icon";
 import { lp } from "@/i18n";
@@ -121,7 +122,7 @@ export function CartView() {
                         <span className="w-7 text-center font-bold" aria-live="polite">{l.item.qty}</span>
                         <button type="button" aria-label={c.more} onClick={() => update(l.item.id, { qty: l.item.qty + 1 })} className="grid size-8 place-items-center rounded-full bg-white"><Icon name="plus" className="size-4" /></button>
                       </div>
-                      <span className="text-xl font-black">{ils(l.itemsTotal)}</span>
+                      <span className="text-xl font-black">{l.quote.credit?.used ? <WasNow was={ils(l.itemsTotal + l.quote.credit.used * l.item.qty)} now={ils(l.itemsTotal)} /> : ils(l.itemsTotal)}</span>
                     </div>
                   </div>
                 </div>

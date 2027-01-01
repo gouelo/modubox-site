@@ -1,7 +1,7 @@
 import { dict, type Locale } from "@/i18n";
 import { addonsFor, getProduct } from "./catalog";
 import { formatILS } from "./format";
-import { creditCovers, creditFor, creditName } from "./promo-credit";
+import { afterDiscount, creditName, creditPercent } from "./promo-credit";
 import { giftFor, giftName, type Gift } from "./promo-gifts";
 import { PROFILE_ADDON } from "./profile-color";
 import type { Addon, CartItem, DesignExtra, FulfillmentId, Product, Selections } from "./types";
@@ -15,20 +15,18 @@ export interface PriceLine {
   total: number | null;
   /** the promotion's gift (₪0) */
   gift?: true;
-  /** the add-ons credit's discount (a negative total) */
+  /** the add-ons promotion's discount (a negative total) */
   credit?: true;
 }
 
-/** The add-ons credit on a shed (promo-credit.ts): what it covers and what is left of it. */
+/** The add-ons promotion on a shed (promo-credit.ts): what it covers and what it takes off. */
 export interface QuoteCredit {
-  /** the credit per shed */
-  amount: number;
+  /** percent off each add-on */
+  percent: number;
   /** the add-ons it applies to, at list prices */
   eligible: number;
-  /** taken off: min(amount, eligible) */
+  /** taken off */
   used: number;
-  /** still to use on this shed */
-  left: number;
 }
 
 /** The gift a product earns in the cart: its ₪0 line, and for a choice gift (the WPC floor) the add-on and the choice made. */
@@ -48,7 +46,7 @@ export interface Quote {
   onRequest: PriceLine[];
   /** the promotion's gift, if this product earns one today */
   gift: QuoteGift | null;
-  /** the add-ons credit, if this product earns it now */
+  /** the add-ons promotion, while it runs */
   credit: QuoteCredit | null;
 }
 
@@ -137,9 +135,9 @@ function giftOf(g: Gift, product: Product, selections: Selections, locale: Local
 
 /**
  * The price of a product with the builder's selections, plus any lines the 3D
- * configurator added, the promotion's gift and the add-ons credit at `today`
+ * configurator added, the promotion's gift and the add-ons promotion at `today`
  * (Israel, YYYY-MM-DD or YYYY-MM-DDTHH:MM; default now). `credit: false`
- * leaves the credit out (the builder's first render, before the browser's clock).
+ * leaves that promotion out (the builder's first render, before the browser's clock).
  */
 export function quote(product: Product, selections: Selections, extras: DesignExtra[] = [], today?: string, { credit: withCredit = true }: { credit?: boolean } = {}): Quote {
   const lines: PriceLine[] = [
@@ -158,7 +156,7 @@ export function quote(product: Product, selections: Selections, extras: DesignEx
     if (x.qty > 0) lines.push({ id: x.id, label: extraLabel(x, product), qty: x.qty, unitPrice: x.unitPrice, total: x.unitPrice === null ? null : x.unitPrice * x.qty });
   }
   if (gift) lines.push(gift.line);
-  const credit = withCredit ? creditOf(product, lines, today) : null;
+  const credit = withCredit ? creditOf(lines, today) : null;
   if (credit?.used) lines.push({ id: "credit", label: creditName(locale), qty: 1, unitPrice: -credit.used, total: -credit.used, credit: true });
   return {
     gift,
@@ -169,16 +167,21 @@ export function quote(product: Product, selections: Selections, extras: DesignEx
   };
 }
 
-/** The credit's line as text: "הטבת מבצע דצמבר: −940 ₪". */
+/** The discount's line as text: "35% הנחה על התוספות: −417 ₪". */
 export const creditText = (l: Pick<PriceLine, "label" | "total">, locale: Locale) => `${l.label}: −${formatILS(Math.abs(l.total ?? 0), locale)}`;
 
-/** The credit on a shed's lines: the promotion's add-ons at list price, up to the credit's amount. */
-function creditOf(product: Product, lines: PriceLine[], at?: string): QuoteCredit | null {
-  const amount = creditFor(product, at);
-  if (!amount) return null;
-  const eligible = lines.reduce((sum, l) => sum + (l.id !== "base" && !l.gift && l.total && l.total > 0 && creditCovers(l.id) ? l.total : 0), 0);
-  const used = Math.min(amount, eligible);
-  return { amount, eligible, used, left: amount - used };
+/** The promotion on a shed's lines: every priced add-on, unit by unit, so it matches the prices on the add-ons' cards. */
+function creditOf(lines: PriceLine[], at?: string): QuoteCredit | null {
+  const percent = creditPercent(at);
+  if (!percent) return null;
+  let eligible = 0;
+  let used = 0;
+  for (const l of lines) {
+    if (l.id === "base" || l.gift || !l.unitPrice || l.unitPrice < 0) continue;
+    eligible += l.unitPrice * l.qty;
+    used += (l.unitPrice - afterDiscount(l.unitPrice, percent)) * l.qty;
+  }
+  return { percent, eligible, used };
 }
 
 /**

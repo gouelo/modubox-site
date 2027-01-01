@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CouponBox } from "@/components/CouponBox";
+import { WasNow } from "@/components/DiscountedPrice";
 import { GiftPicker } from "@/components/GiftPicker";
 import { Icon } from "@/components/Icon";
 import { lp } from "@/i18n";
@@ -249,7 +250,7 @@ export function CheckoutFlow() {
                 <div className="card divide-y divide-line">
                   {cart.lines.map((l) => (
                     <div key={l.item.id} className="p-4">
-                      <div className="flex justify-between gap-3 font-bold"><span>{l.product.name}{l.item.qty > 1 ? ` ×${l.item.qty}` : ""}</span><span>{ils(l.itemsTotal)}</span></div>
+                      <div className="flex justify-between gap-3 font-bold"><span>{l.product.name}{l.item.qty > 1 ? ` ×${l.item.qty}` : ""}</span><span>{l.quote.credit?.used ? <WasNow was={ils(l.itemsTotal + l.quote.credit.used * l.item.qty)} now={ils(l.itemsTotal)} /> : ils(l.itemsTotal)}</span></div>
                       {l.quote.lines.slice(1).filter((x) => !x.gift).map((x) => x.credit ? <p key={x.id} className="text-sm font-bold text-copper-deep"><span aria-hidden="true">🎁 </span>{x.label}: {formatCredit(x.total ?? 0, locale)}</p> : <p key={x.id} className="text-sm text-ink-soft">+ {x.label}{x.qty > 1 ? ` ×${x.qty}` : ""}</p>)}
                       {l.quote.gift && <GiftPicker gift={l.quote.gift} product={l.product.name} id={`co-${l.item.id}`} onPick={(addon, choice) => update(l.item.id, { selections: { ...l.item.selections, [addon]: choice } })} />}
                       {l.item.design && <p className="text-sm text-ink-soft">{k.designed}{l.item.design.exact ? "" : k.designedTodo}</p>}
