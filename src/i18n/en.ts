@@ -214,7 +214,8 @@ export const en: Dict = {
   },
 
   credit: {
-    left: (left: string, amount: string) => `${left} of your ${amount} credit left`,
+    was: "Price before the discount:",
+    now: "Price after the discount:",
   },
 
   motion: { pause: "Pause motion", play: "Play motion" },

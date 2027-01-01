@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AddonListPrice } from "@/components/DiscountedPrice";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CustomSizeNote } from "@/components/CustomSize";
 import { Faq } from "@/components/Faq";
@@ -11,7 +12,6 @@ import { dict, lp, type Locale } from "@/i18n";
 import { pageMeta } from "@/i18n/meta";
 import { photoUrl } from "@/lib/catalog";
 import { accessoryAddons, addonListPrice, categoryPath, categoryProducts, categorySlugs, getCategoryPage } from "@/lib/category-pages";
-import { formatILS } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
 
 // the slugs are partly Hebrew, so the address may arrive percent-encoded
@@ -49,7 +49,6 @@ export function CategoryPage({ locale, slug: rawSlug }: { locale: Locale; slug: 
   const c = t.categoryPage;
   const products = categoryProducts(page, locale);
   const addons = page.products === "addons" ? accessoryAddons(locale) : [];
-  const ils = (n: number) => formatILS(n, locale);
   const faqJsonLd = page.faq.length
     ? {
         "@context": "https://schema.org",
@@ -97,7 +96,7 @@ export function CategoryPage({ locale, slug: rawSlug }: { locale: Locale; slug: 
                   <div>
                     <h3 className="font-bold">{a.name}</h3>
                     <p className="mt-1 text-sm font-bold tabular-nums text-brand-dark">
-                      {price === null ? c.addonOnRequest : price.kind === "fixed" ? ils(price.amount) : price.kind === "from" ? c.addonFrom(ils(price.amount)) : c.addonPerM2(ils(price.amount))}
+                      {price === null ? c.addonOnRequest : <AddonListPrice price={price} />}
                     </p>
                     {a.description && <p className="mt-1 text-sm leading-6 text-ink-soft">{a.description}</p>}
                   </div>

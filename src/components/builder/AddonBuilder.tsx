@@ -45,7 +45,7 @@ export function AddonBuilder({ product }: { product: Product }) {
   // steps slide in from the reading direction's "forward" side
   const fwd = locale === "he" ? 1 : -1;
 
-  // the add-ons credit goes by the browser's clock: none in the page as built, so the first render matches it
+  // the add-ons promotion goes by the browser's clock: none in the page as built, so the first render matches it
   const hydrated = useHydrated();
   const q = quote(product, selections, undefined, undefined, { credit: hydrated });
   const extras = q.lines.slice(1).filter((l) => !l.gift && !l.credit).length;
@@ -393,18 +393,10 @@ function Lines({ q, profile, dark = false, onJump }: { q: Quote; profile?: strin
         ))}
       </AnimatePresence>
       {extras.every((l) => l.gift) && <li className={`py-1 ${dark ? "text-white/60" : "text-ink-soft"}`}>{t.builder.noAddons}</li>}
-      {q.credit && (
-        <li className={`mt-1 rounded-xl px-3 py-2 ${dark ? "bg-white/10" : "bg-copper-tint"}`}>
-          {credit && (
-            <span className={`flex justify-between gap-3 font-semibold ${dark ? "text-copper" : "text-copper-deep"}`}>
-              <span className="flex items-start gap-1.5"><Icon name="gift" className="mt-0.5 size-4 shrink-0" />{credit.label}</span>
-              <span className="shrink-0 tabular-nums">{formatCredit(q.credit.used, locale)}</span>
-            </span>
-          )}
-          <span className={`flex items-start gap-1.5 text-[13px] font-semibold ${credit ? (dark ? "mt-0.5 text-white/75" : "mt-0.5 text-ink-soft") : dark ? "text-copper" : "text-copper-deep"}`} aria-live="polite">
-            {!credit && <Icon name="gift" className="mt-0.5 size-4 shrink-0" />}
-            {t.credit.left(formatILS(q.credit.left, locale), formatILS(q.credit.amount, locale))}
-          </span>
+      {credit && (
+        <li className={`mt-1 flex justify-between gap-3 rounded-xl px-3 py-2 font-semibold ${dark ? "bg-white/10 text-copper" : "bg-copper-tint text-copper-deep"}`}>
+          <span className="flex items-start gap-1.5"><Icon name="gift" className="mt-0.5 size-4 shrink-0" />{credit.label}</span>
+          <span className="shrink-0 tabular-nums">{formatCredit(credit.total ?? 0, locale)}</span>
         </li>
       )}
     </ul>
